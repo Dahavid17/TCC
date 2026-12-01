@@ -1,0 +1,235 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 800" font-family="Segoe UI, Arial, sans-serif">
+  <title>Maquete da fazenda inteligente: celeiro (ESP32), lavoura com estação de clima e silo de grãos</title>
+  <defs>
+    <linearGradient id="mesa" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4efe6"/>
+      <stop offset="0.62" stop-color="#efe6d6"/>
+      <stop offset="0.62" stop-color="#d9b98c"/>
+      <stop offset="1" stop-color="#c9a271"/>
+    </linearGradient>
+    <pattern id="grama" width="10" height="8" patternUnits="userSpaceOnUse">
+      <rect width="10" height="8" fill="#5fae3e"/>
+      <path d="M2 8 L3 3 M6 8 L7 2 M9 8 L9.5 4" stroke="#4c9a30" stroke-width="1"/>
+    </pattern>
+    <pattern id="milho" width="9" height="7" patternUnits="userSpaceOnUse">
+      <rect width="9" height="7" fill="#f2c230"/>
+      <ellipse cx="3" cy="3" rx="2.6" ry="2" fill="#f7d34f" stroke="#d9a51c" stroke-width=".6"/>
+      <ellipse cx="7.5" cy="6" rx="2.4" ry="1.8" fill="#f5cb3d" stroke="#d9a51c" stroke-width=".6"/>
+    </pattern>
+    <pattern id="tijolo" width="24" height="12" patternUnits="userSpaceOnUse">
+      <rect width="24" height="12" fill="#c0392b"/>
+      <path d="M0 12 H24 M12 0 V12" stroke="#a93226" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="vidro" x1="0" x2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".55"/>
+      <stop offset=".25" stop-color="#ffffff" stop-opacity=".15"/>
+      <stop offset=".8" stop-color="#ffffff" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".5"/>
+    </linearGradient>
+    <marker id="seta" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#33413a"/>
+    </marker>
+    <filter id="sombra" x="-10%" y="-10%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity=".18"/>
+    </filter>
+  </defs>
+
+  <rect width="1320" height="800" fill="url(#mesa)"/>
+
+  <!-- Título -->
+  <text x="40" y="52" font-size="28" font-weight="700" fill="#24372b">Maquete — Fazenda Inteligente</text>
+  <text x="40" y="80" font-size="16" fill="#4d5f53">Base 30 × 40 cm · papelão/MDF, isopor e palitos · um ESP32 lê lavoura, clima e silo e envia ao site</text>
+
+  <!-- ===== BASE ===== -->
+  <g filter="url(#sombra)">
+    <polygon points="110,470 1010,470 1070,560 50,560" fill="url(#grama)"/>
+    <rect x="50" y="560" width="1020" height="62" fill="#cfe6c3"/>
+    <rect x="50" y="560" width="1020" height="62" fill="none" stroke="#b5d3a6"/>
+  </g>
+  <!-- fiação escondida (tracejado no "corte" da base) -->
+  <path d="M230 590 H880" stroke="#e74c3c" stroke-width="2" stroke-dasharray="7 5" fill="none" opacity=".7"/>
+  <path d="M230 598 H700" stroke="#2c3e50" stroke-width="2" stroke-dasharray="7 5" fill="none" opacity=".6"/>
+  <path d="M230 606 H560" stroke="#f39c12" stroke-width="2" stroke-dasharray="7 5" fill="none" opacity=".7"/>
+  <text x="560" y="616" font-size="12" fill="#3f6b3a" text-anchor="middle" dy="-2" opacity="0"> </text>
+
+  <!-- etiquetas da frente -->
+  <g font-size="13" font-weight="600" fill="#24372b" text-anchor="middle">
+    <rect x="135" y="568" width="150" height="22" rx="4" fill="#fff" stroke="#9bbf8c"/>
+    <text x="210" y="584">Central ESP32</text>
+    <rect x="440" y="568" width="170" height="22" rx="4" fill="#fff" stroke="#9bbf8c"/>
+    <text x="525" y="584">Lavoura · Sensor de Solo</text>
+    <rect x="625" y="568" width="125" height="22" rx="4" fill="#fff" stroke="#9bbf8c"/>
+    <text x="687" y="584">Estação Clima</text>
+    <rect x="800" y="568" width="150" height="22" rx="4" fill="#fff" stroke="#9bbf8c"/>
+    <text x="875" y="584">Silo / Estoque</text>
+  </g>
+
+  <!-- ===== CELEIRO ===== -->
+  <g>
+    <rect x="120" y="320" width="210" height="190" fill="url(#tijolo)" stroke="#7b241c" stroke-width="2"/>
+    <!-- interior visível (lateral aberta) -->
+    <rect x="140" y="345" width="170" height="110" rx="4" fill="#4a2620"/>
+    <!-- protoboard -->
+    <rect x="150" y="410" width="150" height="36" rx="3" fill="#f5f5f0" stroke="#bbb"/>
+    <g fill="#c9c9c0">
+      <circle cx="160" cy="420" r="1.6"/><circle cx="170" cy="420" r="1.6"/><circle cx="180" cy="420" r="1.6"/><circle cx="190" cy="420" r="1.6"/><circle cx="200" cy="420" r="1.6"/><circle cx="210" cy="420" r="1.6"/><circle cx="220" cy="420" r="1.6"/><circle cx="230" cy="420" r="1.6"/><circle cx="240" cy="420" r="1.6"/><circle cx="250" cy="420" r="1.6"/><circle cx="260" cy="420" r="1.6"/><circle cx="270" cy="420" r="1.6"/><circle cx="280" cy="420" r="1.6"/><circle cx="290" cy="420" r="1.6"/>
+      <circle cx="160" cy="436" r="1.6"/><circle cx="170" cy="436" r="1.6"/><circle cx="180" cy="436" r="1.6"/><circle cx="190" cy="436" r="1.6"/><circle cx="200" cy="436" r="1.6"/><circle cx="210" cy="436" r="1.6"/><circle cx="220" cy="436" r="1.6"/><circle cx="230" cy="436" r="1.6"/><circle cx="240" cy="436" r="1.6"/><circle cx="250" cy="436" r="1.6"/><circle cx="260" cy="436" r="1.6"/><circle cx="270" cy="436" r="1.6"/><circle cx="280" cy="436" r="1.6"/><circle cx="290" cy="436" r="1.6"/>
+    </g>
+    <!-- ESP32 -->
+    <rect x="165" y="358" width="110" height="52" rx="3" fill="#1d1f24" stroke="#000"/>
+    <rect x="235" y="364" width="34" height="40" rx="2" fill="#b8bcc2"/>
+    <text x="252" y="388" font-size="8" text-anchor="middle" fill="#333">ESP32</text>
+    <rect x="160" y="376" width="9" height="14" fill="#9aa0a6"/>
+    <circle cx="190" cy="372" r="3" fill="#2ecc71"/>
+    <!-- power bank -->
+    <rect x="150" y="460" width="70" height="40" rx="6" fill="#34495e"/>
+    <rect x="200" y="472" width="10" height="6" fill="#95a5a6"/>
+    <text x="180" y="485" font-size="9" text-anchor="middle" fill="#ecf0f1">power bank</text>
+    <path d="M210 475 C225 470 230 430 170 400" stroke="#111" stroke-width="2.5" fill="none"/>
+    <!-- porta -->
+    <rect x="245" y="445" width="70" height="65" fill="#fff"/>
+    <path d="M245 445 L315 510 M315 445 L245 510" stroke="#c0392b" stroke-width="5"/>
+    <!-- telhado levantado (removível) -->
+    <g transform="translate(0,-28)">
+      <polygon points="100,322 140,262 225,232 310,262 350,322" fill="#c8a27a" stroke="#8d6e4c" stroke-width="2"/>
+      <path d="M140 262 L310 262" stroke="#8d6e4c" stroke-width="1.5"/>
+      <rect x="205" y="270" width="40" height="30" fill="#fff" stroke="#8d6e4c"/>
+    </g>
+    <path d="M118 296 L118 318 M332 296 L332 318" stroke="#8d6e4c" stroke-width="2" stroke-dasharray="3 3"/>
+  </g>
+
+  <!-- ===== LAVOURA (vaso + sensor de solo) ===== -->
+  <g>
+    <polygon points="465,440 605,440 590,530 480,530" fill="#c76b3a" stroke="#9c4f27" stroke-width="2"/>
+    <ellipse cx="535" cy="440" rx="70" ry="13" fill="#d77d4b" stroke="#9c4f27" stroke-width="2"/>
+    <ellipse cx="535" cy="442" rx="62" ry="9" fill="#4b3326"/>
+    <!-- muda -->
+    <path d="M520 442 C520 410 515 395 518 370" stroke="#3e8e2f" stroke-width="4" fill="none"/>
+    <path d="M518 395 C495 380 485 388 478 372 C500 368 512 378 518 395 Z" fill="#58b043"/>
+    <path d="M519 380 C540 360 555 368 565 352 C540 350 525 362 519 380 Z" fill="#6cc24f"/>
+    <path d="M518 370 C510 350 520 340 518 325 C528 340 526 356 518 370 Z" fill="#7bd15c"/>
+    <!-- sensor de solo (garfo) -->
+    <rect x="561" y="392" width="7" height="58" fill="#c8ccd0" stroke="#8e9499"/>
+    <rect x="577" y="392" width="7" height="58" fill="#c8ccd0" stroke="#8e9499"/>
+    <rect x="555" y="372" width="35" height="24" rx="2" fill="#1e5fa8"/>
+    <!-- módulo comparador fora do vaso -->
+    <rect x="612" y="498" width="38" height="22" rx="2" fill="#1e5fa8"/>
+    <circle cx="642" cy="505" r="3.5" fill="#ff4d4d"/>
+    <rect x="618" y="504" width="10" height="10" fill="#2f80ed"/>
+    <path d="M572 372 C575 340 640 470 630 498" stroke="#f39c12" stroke-width="2" fill="none"/>
+    <!-- LED vermelho de alerta na borda do vaso -->
+    <circle cx="470" cy="452" r="6" fill="#e74c3c" stroke="#922b21"/>
+    <circle cx="468" cy="450" r="2" fill="#fff" opacity=".7"/>
+  </g>
+
+  <!-- ===== ESTAÇÃO CLIMA (poste) ===== -->
+  <g>
+    <rect x="684" y="300" width="7" height="200" fill="#a0703f"/>
+    <ellipse cx="687" cy="500" rx="14" ry="4" fill="#3c7d27"/>
+    <!-- DHT11 -->
+    <rect x="666" y="250" width="44" height="54" rx="4" fill="#2f80ed" stroke="#1b5fb8" stroke-width="2"/>
+    <g fill="#1b5fb8">
+      <rect x="673" y="258" width="5" height="5"/><rect x="682" y="258" width="5" height="5"/><rect x="691" y="258" width="5" height="5"/><rect x="700" y="258" width="5" height="5"/>
+      <rect x="673" y="268" width="5" height="5"/><rect x="682" y="268" width="5" height="5"/><rect x="691" y="268" width="5" height="5"/><rect x="700" y="268" width="5" height="5"/>
+      <rect x="673" y="278" width="5" height="5"/><rect x="682" y="278" width="5" height="5"/><rect x="691" y="278" width="5" height="5"/><rect x="700" y="278" width="5" height="5"/>
+    </g>
+    <!-- LDR -->
+    <rect x="674" y="318" width="28" height="16" rx="2" fill="#1d1f24"/>
+    <circle cx="688" cy="318" r="6" fill="#f6e7c1" stroke="#c0392b" stroke-width="1.5"/>
+    <path d="M684 318 h8 M684 316 h8 M684 320 h8" stroke="#c0392b" stroke-width=".8"/>
+  </g>
+
+  <!-- ===== SILO ===== -->
+  <g>
+    <!-- grãos -->
+    <path d="M795 330 V500 A75 14 0 0 0 945 500 V330 A75 14 0 0 1 795 330 Z" fill="url(#milho)"/>
+    <ellipse cx="870" cy="330" rx="75" ry="14" fill="#f7d34f" stroke="#d9a51c"/>
+    <!-- corpo transparente -->
+    <path d="M795 220 V500 A75 14 0 0 0 945 500 V220" fill="url(#vidro)" stroke="#9fb6c3" stroke-width="2"/>
+    <!-- ondas do ultrassom -->
+    <g fill="none" stroke="#2f80ed" stroke-width="2" stroke-dasharray="5 5" opacity=".75">
+      <path d="M850 238 L838 322"/><path d="M890 238 L902 322"/>
+      <path d="M848 270 Q870 280 892 270"/><path d="M842 300 Q870 312 898 300"/>
+    </g>
+    <!-- tampa -->
+    <ellipse cx="870" cy="220" rx="78" ry="15" fill="#f8f9fa" stroke="#aab4bb" stroke-width="2"/>
+    <!-- HC-SR04 em cima da tampa, olhos para baixo -->
+    <rect x="828" y="190" width="84" height="30" rx="3" fill="#1e5fa8" stroke="#164a85"/>
+    <circle cx="848" cy="205" r="11" fill="#d5d9dd" stroke="#8e9499" stroke-width="2"/>
+    <circle cx="892" cy="205" r="11" fill="#d5d9dd" stroke="#8e9499" stroke-width="2"/>
+    <circle cx="848" cy="205" r="5" fill="#59616a"/>
+    <circle cx="892" cy="205" r="5" fill="#59616a"/>
+    <!-- LED amarelo na base -->
+    <circle cx="960" cy="505" r="6" fill="#f1c40f" stroke="#b7950b"/>
+    <circle cx="958" cy="503" r="2" fill="#fff" opacity=".7"/>
+    <!-- punhado de milho caindo (demonstração) -->
+    <g fill="#f2c230" stroke="#d9a51c" stroke-width=".6">
+      <ellipse cx="985" cy="170" rx="4" ry="3"/><ellipse cx="995" cy="185" rx="4" ry="3"/><ellipse cx="980" cy="198" rx="4" ry="3"/>
+    </g>
+  </g>
+
+  <!-- ===== CHAMADAS ===== -->
+  <g font-size="13.5" fill="#24372b">
+    <path d="M180 178 L195 200" stroke="#33413a" stroke-width="1.4" marker-end="url(#seta)"/>
+    <text x="60" y="140" font-weight="700">1 · Celeiro = Central</text>
+    <text x="60" y="158">ESP32 + protoboard + power bank</text>
+    <text x="60" y="174">(o telhado sai para mostrar a placa)</text>
+
+    <path d="M470 330 L505 360" stroke="#33413a" stroke-width="1.4" marker-end="url(#seta)"/>
+    <text x="385" y="300" font-weight="700">2 · Lavoura</text>
+    <text x="385" y="318">sensor de umidade do solo + LED vermelho</text>
+
+    <path d="M650 215 L676 246" stroke="#33413a" stroke-width="1.4" marker-end="url(#seta)"/>
+    <text x="560" y="180" font-weight="700">3 · Estação clima</text>
+    <text x="560" y="198">DHT11 (temp./umidade) + LDR (luz)</text>
+
+    <path d="M840 140 L860 186" stroke="#33413a" stroke-width="1.4" marker-end="url(#seta)"/>
+    <text x="770" y="108" font-weight="700">4 · Silo de grãos</text>
+    <text x="770" y="126">HC-SR04 na tampa mede a altura do milho</text>
+  </g>
+
+  <!-- ===== CELULAR ===== -->
+  <g filter="url(#sombra)">
+    <rect x="1110" y="190" width="180" height="370" rx="24" fill="#1b1d21"/>
+    <rect x="1120" y="205" width="160" height="340" rx="14" fill="#f6f8f5"/>
+    <rect x="1120" y="205" width="160" height="36" rx="14" fill="#3e7c3a"/>
+    <rect x="1120" y="225" width="160" height="16" fill="#3e7c3a"/>
+    <text x="1200" y="229" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">Gestão da Fazenda</text>
+
+    <g font-size="10" fill="#4d5f53">
+      <rect x="1130" y="250" width="68" height="60" rx="8" fill="#fff" stroke="#e1e7df"/>
+      <text x="1137" y="266">Umid. solo</text>
+      <text x="1137" y="295" font-size="20" font-weight="700" fill="#24372b">65%</text>
+      <rect x="1202" y="250" width="68" height="60" rx="8" fill="#fff" stroke="#e1e7df"/>
+      <text x="1209" y="266">Temperatura</text>
+      <text x="1209" y="295" font-size="20" font-weight="700" fill="#24372b">23°C</text>
+      <rect x="1130" y="316" width="68" height="60" rx="8" fill="#fff" stroke="#e1e7df"/>
+      <text x="1137" y="332">Umid. ar</text>
+      <text x="1137" y="361" font-size="20" font-weight="700" fill="#24372b">52%</text>
+      <rect x="1202" y="316" width="68" height="60" rx="8" fill="#fff" stroke="#e1e7df"/>
+      <text x="1209" y="332">Luz</text>
+      <text x="1209" y="361" font-size="18" font-weight="700" fill="#24372b">800 lx</text>
+    </g>
+    <!-- card do silo -->
+    <rect x="1130" y="384" width="140" height="146" rx="8" fill="#fff" stroke="#e1e7df"/>
+    <text x="1140" y="402" font-size="11" font-weight="700" fill="#24372b">Silo · Milho</text>
+    <rect x="1140" y="412" width="30" height="78" rx="6" fill="#eef1ec" stroke="#c9d3c4"/>
+    <rect x="1140" y="433" width="30" height="57" rx="6" fill="#f2c230"/>
+    <text x="1180" y="440" font-size="22" font-weight="700" fill="#24372b">73%</text>
+    <text x="1180" y="456" font-size="9.5" fill="#4d5f53">365 de 500 t</text>
+    <text x="1180" y="476" font-size="9.5" fill="#3e7c3a" font-weight="700">● ao vivo</text>
+    <rect x="1138" y="498" width="124" height="24" rx="6" fill="#e8f4e3"/>
+    <text x="1200" y="514" font-size="10" fill="#24372b" text-anchor="middle">Guardado: <tspan font-weight="700">≈ 6.083 sacas</tspan></text>
+  </g>
+  <path d="M1000 300 C1050 280 1070 330 1105 330" stroke="#3e7c3a" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#seta)"/>
+  <text x="985" y="275" font-size="12.5" fill="#3e7c3a" font-weight="600">Wi-Fi → site (HTTPS)</text>
+
+  <!-- legenda -->
+  <g font-size="13" fill="#4d5f53">
+    <text x="50" y="660" font-weight="700" fill="#24372b">Na banca:</text>
+    <text x="50" y="682">• Água no vaso → umidade do solo sobe e o LED vermelho apaga.</text>
+    <text x="50" y="702">• Lanterna no LDR / dedo no DHT11 → luz e temperatura mudam no celular.</text>
+    <text x="50" y="722">• Milho no silo → nível sobe e o card do silo na Gestão da Fazenda mostra quanto está guardado (t e sacas).</text>
+    <text x="50" y="742">• Fios passam por furos e correm por baixo da base (linhas tracejadas).</text>
+  </g>
+</svg>

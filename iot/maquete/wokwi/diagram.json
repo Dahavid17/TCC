@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "author": "Buzz Codex - Marketplace Rural (maquete)",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": -105.3,
+      "left": 196.2,
+      "attrs": { "temperature": "26.5", "humidity": "62" }
+    },
+    {
+      "type": "wokwi-photoresistor-sensor",
+      "id": "ldr1",
+      "top": -73.6,
+      "left": -258.4,
+      "attrs": { "lux": "800" }
+    },
+    { "type": "wokwi-potentiometer", "id": "pot1", "top": 75.5, "left": -153.8, "attrs": {} },
+    { "type": "wokwi-hc-sr04", "id": "ultra1", "top": -150, "left": 330, "attrs": { "distance": "10" } },
+    { "type": "wokwi-led", "id": "ledSolo", "top": 150, "left": 250, "attrs": { "color": "red" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": 200, "left": 180, "rotate": 0, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "ledSilo", "top": 150, "left": 320, "attrs": { "color": "yellow" } },
+    { "type": "wokwi-resistor", "id": "r2", "top": 240, "left": 180, "rotate": 0, "attrs": { "value": "220" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "dht1:VCC", "esp:3V3", "red", [] ],
+    [ "dht1:GND", "esp:GND.2", "black", [] ],
+    [ "dht1:SDA", "esp:15", "green", [] ],
+    [ "ldr1:VCC", "esp:3V3", "red", [] ],
+    [ "ldr1:GND", "esp:GND.1", "black", [] ],
+    [ "ldr1:AO", "esp:34", "orange", [] ],
+    [ "pot1:VCC", "esp:3V3", "red", [] ],
+    [ "pot1:GND", "esp:GND.1", "black", [] ],
+    [ "pot1:SIG", "esp:35", "blue", [] ],
+    [ "ultra1:VCC", "esp:5V", "red", [] ],
+    [ "ultra1:GND", "esp:GND.2", "black", [] ],
+    [ "ultra1:TRIG", "esp:5", "purple", [] ],
+    [ "ultra1:ECHO", "esp:18", "yellow", [] ],
+    [ "esp:19", "r1:1", "red", [] ],
+    [ "r1:2", "ledSolo:A", "red", [] ],
+    [ "ledSolo:C", "esp:GND.2", "black", [] ],
+    [ "esp:21", "r2:1", "gold", [] ],
+    [ "r2:2", "ledSilo:A", "gold", [] ],
+    [ "ledSilo:C", "esp:GND.2", "black", [] ]
+  ],
+  "dependencies": {}
+}

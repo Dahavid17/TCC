@@ -1,0 +1,2 @@
+# Bibliotecas do projeto Wokwi da maquete (aba "Library Manager")
+DHT sensor library for ESPx

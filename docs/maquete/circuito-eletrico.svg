@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 980" font-family="Segoe UI, Arial, sans-serif">
+  <title>Circuito elétrico da maquete: ESP32 com sensor de solo, LDR, DHT11, HC-SR04 com divisor de tensão e LEDs de alerta</title>
+  <defs>
+    <marker id="dot" markerWidth="8" markerHeight="8" refX="4" refY="4"><circle cx="4" cy="4" r="3.2" fill="#222"/></marker>
+  </defs>
+  <style>
+    .w { fill: none; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+    .v33 { stroke: #d62828; } .v5 { stroke: #f77f00; } .gnd { stroke: #222; }
+    .sig { stroke: #1d70b8; } .sig2 { stroke: #2a9d8f; } .sig3 { stroke: #8e44ad; } .sig4 { stroke: #c9a400; }
+    .caixa { fill: #fff; stroke: #33413a; stroke-width: 2; }
+    .pin { font-size: 12px; fill: #24372b; }
+    .rot { font-size: 14px; font-weight: 700; fill: #24372b; }
+    .sub { font-size: 12px; fill: #5b6b60; }
+    .no { fill: #222; }
+  </style>
+
+  <rect width="1400" height="980" fill="#fbfaf6"/>
+  <text x="40" y="48" font-size="26" font-weight="700" fill="#24372b">Circuito elétrico da maquete (ESP32 DevKit 30 pinos)</text>
+  <text x="40" y="74" font-size="14" fill="#5b6b60">Ponto preto = ligação. Fios que só se cruzam, sem ponto, NÃO estão ligados. Na protoboard, os trilhos laterais fazem o papel das linhas 3V3 / 5V / GND.</text>
+
+  <!-- ================= ESP32 ================= -->
+  <rect x="600" y="215" width="180" height="425" rx="10" fill="#1d1f24"/>
+  <rect x="640" y="225" width="100" height="70" rx="4" fill="#b8bcc2"/>
+  <text x="690" y="265" font-size="16" font-weight="700" text-anchor="middle" fill="#333">ESP32</text>
+  <rect x="665" y="628" width="50" height="22" rx="3" fill="#9aa0a6"/>
+  <text x="690" y="667" font-size="11" text-anchor="middle" fill="#5b6b60">USB</text>
+  <!-- pinos esquerda -->
+  <g font-size="11.5" fill="#e8e8e8">
+    <text x="610" y="254">EN</text><text x="610" y="280">VP</text><text x="610" y="306">VN</text>
+    <text x="610" y="332" fill="#7fc4ff" font-weight="700">D34</text><text x="610" y="358" fill="#7fe0d2" font-weight="700">D35</text>
+    <text x="610" y="384">D32</text><text x="610" y="410">D33</text><text x="610" y="436">D25</text><text x="610" y="462">D26</text>
+    <text x="610" y="488">D27</text><text x="610" y="514">D14</text><text x="610" y="540">D12</text><text x="610" y="566">D13</text>
+    <text x="610" y="592" font-weight="700">GND</text><text x="610" y="618" fill="#ffb347" font-weight="700">VIN</text>
+  </g>
+  <!-- pinos direita -->
+  <g font-size="11.5" fill="#e8e8e8" text-anchor="end">
+    <text x="770" y="254">D23</text><text x="770" y="280">D22</text><text x="770" y="306">TX0</text><text x="770" y="332">RX0</text>
+    <text x="770" y="358" fill="#ffe066" font-weight="700">D21</text><text x="770" y="384" fill="#ff8a8a" font-weight="700">D19</text>
+    <text x="770" y="410" fill="#d6a2ff" font-weight="700">D18</text><text x="770" y="436" fill="#d6a2ff" font-weight="700">D5</text>
+    <text x="770" y="462">TX2</text><text x="770" y="488">RX2</text><text x="770" y="514">D4</text><text x="770" y="540">D2</text>
+    <text x="770" y="566" fill="#7fc4ff" font-weight="700">D15</text>
+    <text x="770" y="592" font-weight="700">GND</text><text x="770" y="618" fill="#ff8a8a" font-weight="700">3V3</text>
+  </g>
+  <g fill="#c9a400">
+    <circle cx="600" cy="328" r="3.5"/><circle cx="600" cy="354" r="3.5"/><circle cx="600" cy="588" r="3.5"/><circle cx="600" cy="614" r="3.5"/>
+    <circle cx="780" cy="354" r="3.5"/><circle cx="780" cy="380" r="3.5"/><circle cx="780" cy="406" r="3.5"/><circle cx="780" cy="432" r="3.5"/>
+    <circle cx="780" cy="562" r="3.5"/><circle cx="780" cy="588" r="3.5"/><circle cx="780" cy="614" r="3.5"/>
+  </g>
+
+  <!-- ================= TRILHOS ================= -->
+  <path class="w v33" d="M120 720 H1300"/>
+  <path class="w v5" d="M120 745 H1300"/>
+  <path class="w gnd" d="M120 770 H1300"/>
+  <text x="1310" y="724" class="pin" font-weight="700" fill="#d62828">3V3</text>
+  <text x="1310" y="749" class="pin" font-weight="700" fill="#f77f00">5V</text>
+  <text x="1310" y="774" class="pin" font-weight="700">GND</text>
+  <text x="120" y="710" class="sub">trilhos da protoboard</text>
+
+  <!-- alimentação do ESP32 para os trilhos -->
+  <path class="w gnd" d="M600 588 H575 V770"/>
+  <path class="w v5" d="M600 614 H588 V745"/>
+  <path class="w v33" d="M780 614 H805 V720"/>
+  <path class="w gnd" d="M780 588 H820 V770"/>
+  <g class="no"><circle cx="575" cy="770" r="4.5"/><circle cx="588" cy="745" r="4.5"/><circle cx="805" cy="720" r="4.5"/><circle cx="820" cy="770" r="4.5"/></g>
+
+  <!-- ================= LDR (esquerda) ================= -->
+  <rect class="caixa" x="140" y="268" width="160" height="72" rx="6"/>
+  <text x="152" y="290" class="rot">Módulo LDR</text>
+  <text x="152" y="308" class="sub">luminosidade</text>
+  <circle cx="270" cy="300" r="11" fill="#f6e7c1" stroke="#c0392b" stroke-width="1.5"/>
+  <text x="306" y="286" class="pin">VCC</text><text x="306" y="305" class="pin">GND</text><text x="306" y="324" class="pin">AO</text>
+  <path class="w v33" d="M300 290 H330 V720"/>
+  <path class="w gnd" d="M300 309 H345 V770"/>
+  <path class="w sig" d="M300 328 H600"/>
+  <g class="no"><circle cx="330" cy="720" r="4.5"/><circle cx="345" cy="770" r="4.5"/></g>
+
+  <!-- ================= SENSOR DE SOLO (esquerda) ================= -->
+  <rect class="caixa" x="140" y="345" width="160" height="80" rx="6"/>
+  <text x="152" y="367" class="rot">Módulo do solo</text>
+  <text x="152" y="384" class="sub">comparador LM393</text>
+  <text x="306" y="352" class="pin">AO</text><text x="306" y="372" class="pin">VCC</text><text x="306" y="392" class="pin">GND</text>
+  <path class="w sig2" d="M300 354 H600"/>
+  <path class="w v33" d="M300 375 H360 V720"/>
+  <path class="w gnd" d="M300 395 H375 V770"/>
+  <g class="no"><circle cx="360" cy="720" r="4.5"/><circle cx="375" cy="770" r="4.5"/></g>
+  <!-- garfo -->
+  <path class="w" stroke="#888" d="M175 425 V470 M205 425 V470"/>
+  <rect x="160" y="470" width="60" height="80" rx="3" fill="#c8ccd0" stroke="#8e9499"/>
+  <rect x="172" y="480" width="10" height="64" fill="#e6e8ea"/><rect x="198" y="480" width="10" height="64" fill="#e6e8ea"/>
+  <text x="230" y="500" class="sub">garfo na terra</text>
+  <text x="230" y="516" class="sub">(2 fios até o módulo)</text>
+  <text x="140" y="580" class="sub" fill="#b03a2e" font-weight="700">VCC no 3V3, nunca no 5V!</text>
+  <text x="140" y="597" class="sub">O pino DO não é usado.</text>
+
+  <!-- ================= LEDs (direita) ================= -->
+  <!-- LED amarelo: silo baixo -->
+  <path class="w sig4" d="M780 354 H850"/>
+  <rect x="850" y="346" width="44" height="16" rx="3" fill="#e9d8a6" stroke="#8d6e4c" stroke-width="1.5"/>
+  <text x="872" y="340" class="pin" text-anchor="middle">220 Ω</text>
+  <path class="w sig4" d="M894 354 H930"/>
+  <polygon points="930,342 930,366 952,354" fill="#f1c40f" stroke="#7d6608" stroke-width="1.5"/>
+  <path d="M953 341 V367" stroke="#7d6608" stroke-width="2.5"/>
+  <path d="M940 338 l8 -10 M946 341 l8 -10" stroke="#c9a400" stroke-width="1.5"/>
+  <path class="w gnd" d="M953 354 H1290 V770"/>
+  <circle class="no" cx="1290" cy="770" r="4.5"/>
+  <text x="965" y="346" class="pin">LED amarelo · silo baixo (perna longa + para o resistor)</text>
+
+  <!-- LED vermelho: solo seco -->
+  <path class="w v33" stroke="#e63946" d="M780 380 H850"/>
+  <rect x="850" y="372" width="44" height="16" rx="3" fill="#e9d8a6" stroke="#8d6e4c" stroke-width="1.5"/>
+  <text x="872" y="398" class="pin" text-anchor="middle" dy="6">220 Ω</text>
+  <path class="w" stroke="#e63946" d="M894 380 H930"/>
+  <polygon points="930,368 930,392 952,380" fill="#e74c3c" stroke="#922b21" stroke-width="1.5"/>
+  <path d="M953 367 V393" stroke="#922b21" stroke-width="2.5"/>
+  <path class="w gnd" d="M953 380 H1275 V770"/>
+  <circle class="no" cx="1275" cy="770" r="4.5"/>
+  <text x="965" y="374" class="pin" dy="22">LED vermelho · solo seco</text>
+
+  <!-- ================= HC-SR04 + divisor ================= -->
+  <rect class="caixa" x="1100" y="398" width="140" height="96" rx="6"/>
+  <text x="1112" y="420" class="rot">HC-SR04</text>
+  <text x="1112" y="437" class="sub">na tampa do silo</text>
+  <circle cx="1140" cy="468" r="13" fill="#d5d9dd" stroke="#8e9499" stroke-width="2"/>
+  <circle cx="1200" cy="468" r="13" fill="#d5d9dd" stroke="#8e9499" stroke-width="2"/>
+  <text x="1094" y="428" class="pin" text-anchor="end">TRIG</text>
+  <text x="1094" y="450" class="pin" text-anchor="end">ECHO</text>
+  <text x="1246" y="414" class="pin">VCC</text>
+  <text x="1210" y="508" class="pin">GND</text>
+
+  <!-- TRIG direto -->
+  <path class="w sig3" d="M780 432 H1100"/>
+  <!-- ECHO -> 1k -> nó -> D18 ; nó -> 2k -> GND -->
+  <path class="w sig3" d="M1100 454 H1062"/>
+  <rect x="1018" y="446" width="44" height="16" rx="3" fill="#d9c2a3" stroke="#8d6e4c" stroke-width="1.5"/>
+  <text x="1040" y="476" class="pin" text-anchor="middle">1 kΩ</text>
+  <path class="w sig3" d="M1018 454 H990 V406 H780"/>
+  <circle class="no" cx="990" cy="454" r="4.5"/>
+  <path class="w gnd" d="M990 454 V492"/>
+  <rect x="982" y="492" width="16" height="44" rx="3" fill="#d9c2a3" stroke="#8d6e4c" stroke-width="1.5"/>
+  <text x="1006" y="526" class="pin">2 kΩ</text>
+  <path class="w gnd" d="M990 536 V770"/>
+  <circle class="no" cx="990" cy="770" r="4.5"/>
+  <text x="1012" y="496" class="sub" fill="#8e44ad">nó → D18 (~3,3 V)</text>
+
+  <path class="w v5" d="M1240 420 H1255 V745"/>
+  <path class="w gnd" d="M1240 484 H1262 V770"/>
+  <g class="no"><circle cx="1255" cy="745" r="4.5"/><circle cx="1262" cy="770" r="4.5"/></g>
+
+  <!-- ================= DHT11 (clima) ================= -->
+  <rect class="caixa" x="860" y="530" width="90" height="70" rx="6"/>
+  <rect x="868" y="538" width="30" height="34" rx="3" fill="#2f80ed"/>
+  <text x="905" y="552" class="rot" font-size="13">DHT11</text>
+  <text x="905" y="568" class="sub" font-size="10">clima</text>
+  <text x="854" y="558" class="pin" text-anchor="end" dy="0"> </text>
+  <path class="w sig" d="M780 562 H860"/>
+  <text x="830" y="556" class="pin" text-anchor="middle">DATA</text>
+  <path class="w v33" d="M950 548 H965 V720"/>
+  <path class="w gnd" d="M950 586 H975 V770"/>
+  <g class="no"><circle cx="965" cy="720" r="4.5"/><circle cx="975" cy="770" r="4.5"/></g>
+  <text x="956" y="543" class="pin" font-size="10.5">VCC</text>
+  <text x="956" y="598" class="pin" font-size="10.5" dy="4">GND</text>
+
+  <!-- ================= Power bank ================= -->
+  <path d="M690 650 V805" stroke="#555" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <rect x="610" y="805" width="160" height="56" rx="10" fill="#34495e"/>
+  <text x="690" y="830" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">Power bank</text>
+  <text x="690" y="848" font-size="11" fill="#d6dde3" text-anchor="middle">cabo USB de dados → 5 V</text>
+
+  <!-- ================= Quadro de ligações ================= -->
+  <g font-size="13" fill="#24372b">
+    <rect x="40" y="800" width="530" height="160" rx="8" fill="#fff" stroke="#d8ddd5"/>
+    <text x="56" y="824" font-weight="700">Resumo das ligações</text>
+    <text x="56" y="846">Solo AO → D35 · LDR AO → D34 (pinos do ADC1, funcionam com Wi-Fi)</text>
+    <text x="56" y="866">DHT11 DATA → D15 · HC-SR04 TRIG → D5 · ECHO → divisor → D18</text>
+    <text x="56" y="886">LED vermelho → D19 · LED amarelo → D21 (cada um com 220 Ω)</text>
+    <text x="56" y="906">3V3: solo, LDR, DHT11 · 5V (VIN): só o HC-SR04 · GND: todos</text>
+    <text x="56" y="926" fill="#5b6b60">Opcional: 2º DHT11 dentro do silo → D4 (VCC 3V3, GND).</text>
+    <text x="56" y="946" fill="#5b6b60">HC-SR04P (versão 3,3 V): VCC no 3V3 e dispensa o divisor.</text>
+
+    <rect x="800" y="800" width="560" height="160" rx="8" fill="#fff4f2" stroke="#f1b5ab"/>
+    <text x="816" y="824" font-weight="700" fill="#b03a2e">Por que o divisor de tensão no ECHO?</text>
+    <text x="816" y="848">O HC-SR04 comum funciona em 5 V e devolve 5 V no ECHO.</text>
+    <text x="816" y="868">O ESP32 só aguenta 3,3 V nos pinos. Com 1 kΩ e 2 kΩ:</text>
+    <text x="816" y="892" font-weight="700">V(D18) = 5 V × 2k / (1k + 2k) ≈ 3,3 V</text>
+    <text x="816" y="916">Sem 2 kΩ? Use dois de 1 kΩ em série no lugar dele.</text>
+    <text x="816" y="940" fill="#5b6b60">A placa da sua versão pode ter 38 pinos: confira o nome impresso.</text>
+  </g>
+</svg>
