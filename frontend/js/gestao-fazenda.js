@@ -320,13 +320,46 @@ document.addEventListener("DOMContentLoaded", async () => {
         `;
     }
 
-    function renderizarSensores(sensores, dispositivos) {
+    // Card do silo: nível medido pelo ultrassônico e quanto de grão está guardado.
+    const UNIDADE_SILO = { tonelada: "t", saca: "sc", m3: "m³", litro: "L" };
 
-        const vazio = sensores.length === 0 && dispositivos.length === 0;
+    function cardSilo(silo) {
+
+        const temNivel = silo.nivel_pct !== null && silo.nivel_pct !== undefined;
+        const estado = silo.placa ? situacao(silo.segundos_sem_sinal) : { texto: "Leitura manual", classe: "aguardando" };
+        const baixo = temNivel && silo.nivel_pct <= silo.alerta_minimo_pct;
+        const volume = silo.volume !== null && silo.volume !== undefined
+            ? `${numero(silo.volume, "")} de ${numero(silo.capacidade, "")} ${UNIDADE_SILO[silo.unidade] || ""}`
+            : "sem leituras ainda";
+        // Peso guardado (só existe quando a capacidade está em toneladas ou sacas).
+        const peso = silo.peso_kg !== null && silo.peso_kg !== undefined
+            ? `<p class="sensor-meta"><i class="bi bi-box-seam" aria-hidden="true"></i> Guardado: <strong>${(silo.peso_kg / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} t</strong> ≈ ${Math.floor(silo.peso_kg / 60).toLocaleString("pt-BR")} sacas de 60 kg</p>`
+            : "";
+
+        return `
+            <article class="sensor-card sensor-silo">
+                <header>
+                    <h3>${escapeHtml(silo.nome)}${silo.produto ? ` · ${escapeHtml(silo.produto)}` : ""}</h3>
+                    <div class="sensor-acoes">
+                        <i class="bi bi-database sensor-icone" aria-hidden="true"></i>
+                    </div>
+                </header>
+                <span class="sensor-valor">${temNivel ? numero(silo.nivel_pct, "") : "—"}<small> % do silo</small></span>
+                ${grafico(silo.historico)}
+                <span class="sensor-estado ${baixo ? "alerta" : estado.classe}">${baixo ? "Nível baixo" : escapeHtml(estado.texto)}</span>
+                <p class="sensor-meta">${escapeHtml(silo.codigo)} · ${escapeHtml(volume)}</p>
+                ${peso}
+            </article>
+        `;
+    }
+
+    function renderizarSensores(sensores, dispositivos, silos = []) {
+
+        const vazio = sensores.length === 0 && dispositivos.length === 0 && silos.length === 0;
 
         document.getElementById("iotVazio").classList.toggle("hidden", !vazio);
 
-        gridSensores.innerHTML = sensores.map(cardSensor).join("");
+        gridSensores.innerHTML = sensores.map(cardSensor).join("") + silos.map(cardSilo).join("");
 
         listaDispositivos.innerHTML = dispositivos.map(d => {
 
@@ -377,10 +410,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (dados.fazendas.length) {
             // Mantém as propriedades reais e usa só as leituras de exemplo.
-            return { ...exemplo, fazendas: dados.fazendas, resumo: { ...dados.resumo, dispositivos: exemplo.resumo.dispositivos } };
+            return { ...exemplo, fazendas: dados.fazendas, silos: dados.silos || [], resumo: { ...dados.resumo, dispositivos: exemplo.resumo.dispositivos } };
         }
 
-        return exemplo;
+        return { ...exemplo, silos: dados.silos || [] };
     }
 
     function renderizarPropriedade(fazendaId, lista = fazendas) {
@@ -459,7 +492,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             document.getElementById("totalDispositivos").textContent = exibir.resumo.dispositivos;
 
             renderizarPropriedade(fazendaId, exibir.fazendas);
-            renderizarSensores(exibir.sensores, exibir.dispositivos || []);
+            renderizarSensores(exibir.sensores, exibir.dispositivos || [], exibir.silos || []);
             atualizarCena3d(exibir.sensores);
 
             if (recursos.automacao) atualizarAutomacao(exibir.sensores, Boolean(exibir.exemplo));
@@ -512,14 +545,94 @@ document.addEventListener("DOMContentLoaded", async () => {
     const formEsp = document.getElementById("formEsp");
     const espErro = document.getElementById("espErro");
     const salvarEsp = document.getElementById("salvarEsp");
-    const espSucesso = document.getElementById("espSucesso");
+
+    /* Assistente em 4 passos: o Bento explica cada etapa (passos no HTML: data-passo). */
+
+    // O que o Bento fala em cada passo.
+    const FALAS_ESP = {
+        1: "Oi! Eu sou o Bento 🐾 Vou te ajudar a ligar a sua placa ao site. São só 4 passos. Primeiro, confira se você tem isto em mãos:",
+        2: "Estes são os sensores que a sua placa vai mandar para o painel. Já deixei tudo marcado pra você, não precisa mexer em nada!",
+        3: "Agora ligue a placa no computador e abra o Monitor Serial da Arduino IDE (115200). Copie o código que aparece depois de “Codigo do dispositivo” e cole aqui embaixo.",
+        4: "Conectou! 🎉 Agora copie o token abaixo e cole no programa da placa. Ele é a “senha” da sua placa e só aparece esta vez."
+    };
+
+    // Sensores da maquete (mesma ordem e pinos do firmware iot/maquete/maquete_esp32).
+    const SENSORES_PLACA = [
+        { icone: "bi-moisture", nome: "Umidade do solo", detalhe: "sensor no vaso · pino D35" },
+        { icone: "bi-thermometer-half", nome: "Temperatura do ar", detalhe: "DHT11 · pino D15" },
+        { icone: "bi-droplet-half", nome: "Umidade do ar", detalhe: "DHT11 · pino D15" },
+        { icone: "bi-brightness-high", nome: "Luminosidade", detalhe: "LDR · pino D34" },
+        { icone: "bi-database", nome: "Nível do silo de grãos", detalhe: "HC-SR04 na tampa · pinos D5 e D18", pro: true }
+    ];
+
+    const espFala = document.getElementById("espFala");
+    const espBento = document.getElementById("espBento");
+    // Pose do Bento em cada passo (mesmas poses do tour: onboarding.css).
+    const POSES_ESP = { 1: "acenando", 2: "anotando", 3: "digitando", 4: "festejando" };
+
+    // O SVG entra inline (como no tour) para as poses e animações funcionarem.
+    async function carregarBentoEsp() {
+        if (espBento.firstElementChild) return;
+        try {
+            const resposta = await fetch("../../assets/img/mascote/bento.svg");
+            if (resposta.ok) espBento.innerHTML = await resposta.text();
+        } catch (erro) {
+            // Sem o desenho, o assistente funciona do mesmo jeito.
+        }
+    }
+
+    function renderizarSensoresEsp() {
+
+        const temSilo = Boolean(recursos.gestao_pro) || usuarioSessao.tipo_acesso === "admin";
+
+        document.getElementById("espSensores").innerHTML = SENSORES_PLACA.map(s => {
+
+            const liberado = !s.pro || temSilo;
+
+            return `
+                <li class="${liberado ? "" : "bloqueado"}">
+                    <span class="esp-check" role="img" aria-label="${liberado ? "Selecionado" : "Não incluído no seu plano"}">${liberado ? `<i class="bi bi-check-lg"></i>` : ""}</span>
+                    <i class="bi ${s.icone}" aria-hidden="true"></i>
+                    <div><strong>${escapeHtml(s.nome)}</strong><small>${escapeHtml(s.detalhe)}</small></div>
+                    ${liberado ? "" : `<span class="esp-tag-pro">Plano Pro</span>`}
+                </li>
+            `;
+        }).join("");
+    }
+
+    function irPassoEsp(passo) {
+
+        modalEsp.querySelectorAll(".esp-passo").forEach(sec => { sec.hidden = Number(sec.dataset.passo) !== passo; });
+
+        modalEsp.querySelectorAll(".esp-etapas li").forEach(li => {
+            const n = Number(li.dataset.etapa);
+            li.classList.toggle("ativa", n === passo);
+            li.classList.toggle("feita", n < passo);
+        });
+
+        espFala.textContent = FALAS_ESP[passo];
+
+        // Pulinho do Bento a cada passo (sem animação para quem prefere menos movimento).
+        espBento.className = `tour-mascote esp-mascote pose-${POSES_ESP[passo]}`;
+        void espBento.offsetWidth;
+        espBento.classList.add("pulando");
+
+        if (passo === 3) document.getElementById("espCodigo").focus();
+    }
+
+    modalEsp.addEventListener("click", (e) => {
+        const botao = e.target.closest("[data-esp-ir]");
+        if (botao) irPassoEsp(Number(botao.dataset.espIr));
+    });
 
     function abrirModalEsp() {
 
         formEsp.reset();
         espErro.textContent = "";
-        formEsp.classList.remove("hidden");
-        espSucesso.classList.add("hidden");
+        document.getElementById("espSiloInfo").classList.add("hidden");
+        renderizarSensoresEsp();
+        carregarBentoEsp();
+        irPassoEsp(1);
 
         const temFazenda = fazendas.length > 0;
 
@@ -534,13 +647,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         modalEsp.classList.add("ativo");
-        document.getElementById("espCodigo").focus();
     }
 
     function fecharModalEsp() {
 
         modalEsp.classList.remove("ativo");
         document.getElementById("espToken").textContent = "";
+        document.getElementById("espTokenCodigo").textContent = "";
     }
 
     document.getElementById("btnConectarEsp").addEventListener("click", abrirModalEsp);
@@ -603,9 +716,19 @@ document.addEventListener("DOMContentLoaded", async () => {
             document.getElementById("espSucessoMsg").textContent = dados.mensagem;
             document.getElementById("espSucessoCodigo").textContent = dados.codigo;
             document.getElementById("espToken").textContent = dados.token;
+            document.getElementById("espTokenCodigo").textContent = dados.token;
 
-            formEsp.classList.add("hidden");
-            espSucesso.classList.remove("hidden");
+            // Plano Pro: o silo da placa foi criado junto (backend/iot/dispositivos.php).
+            const siloInfo = document.getElementById("espSiloInfo");
+            if (dados.silo) {
+                const outroCodigo = dados.silo.codigo !== "SILO-01"
+                    ? ` No programa, troque <code>CODIGO_SILO</code> para <strong>${escapeHtml(dados.silo.codigo)}</strong>.`
+                    : "";
+                siloInfo.innerHTML = `<i class="bi bi-database-check" aria-hidden="true"></i> ${dados.silo.criado ? "Também criei" : "Sua placa já tem"} o silo <strong>${escapeHtml(dados.silo.codigo)}</strong> (milho, 500 t). Ajuste a capacidade e o produto em <a href="gestao-rural.html#silos">Gestão Rural › Silos</a>.${outroCodigo}`;
+                siloInfo.classList.remove("hidden");
+            }
+
+            irPassoEsp(4);
 
             await carregar();
 

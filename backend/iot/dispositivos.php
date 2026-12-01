@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../lib/api.php';
 require_once __DIR__ . '/../lib/iot.php';
+require_once __DIR__ . '/../lib/gestao.php';        // plano do produtor (silos são do Plano Pro)
+require_once __DIR__ . '/../lib/armazenamento.php'; // silo criado junto com a placa
 
 // Vincula placas ESP32 ao perfil do produtor logado.
 //
@@ -12,6 +14,8 @@ require_once __DIR__ . '/../lib/iot.php';
 //   Produtor sem propriedade cadastrada envia os dados da primeira em vez de fazenda_id:
 //   {"codigo":"...","fazenda":{"nome":"Sítio Boa Vista","localizacao":"Arceburgo - MG","area_total":12.5}}
 //   Reenviar o código de uma placa que já é sua gera um token novo (o anterior deixa de valer).
+// A placa já sai com todos os sensores da estação (SENSORES_ESTACAO) e, no Plano Pro, com o
+// silo SILO-01 ligado a ela (garantir_silo_da_placa). Resposta: ..., "silo":{"codigo":"SILO-01","criado":true}
 $metodo = $_SERVER['REQUEST_METHOD'];
 
 if (!in_array($metodo, ['GET', 'POST'], true)) {
@@ -160,11 +164,25 @@ try {
 
     $pdo->commit();
 
+    // Plano com silos (Pro/admin): a placa já ganha o silo dela, sem cadastro separado.
+    // Opcional: se falhar, a placa continua conectada normalmente.
+    $silo = null;
+    try {
+        $plano = plano_do_usuario($pdo, $usuarioId);
+        if ($plano !== null && in_array('silos', RECURSOS_POR_PLANO[$plano], true)) {
+            $silo = garantir_silo_da_placa($pdo, $usuarioId, (int) $fazendaId, $codigo);
+        }
+    } catch (Throwable $erroSilo) {
+        error_log('[MARKETPLACE_IOT_DISPOSITIVOS_SILO] ' . $erroSilo->getMessage());
+    }
+
     responder(201, [
         'sucesso'      => true,
         'mensagem'     => $existente ? 'Token do ESP32 renovado.' : 'ESP32 conectado ao seu perfil.',
         'codigo'       => $codigo,
         'token'        => $token,
+        'sensores'     => array_keys(SENSORES_ESTACAO),
+        'silo'         => $silo,
         'dispositivos' => listar_dispositivos($pdo, $usuarioId),
     ]);
 } catch (Throwable $erro) {

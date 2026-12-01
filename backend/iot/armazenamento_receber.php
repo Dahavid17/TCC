@@ -43,6 +43,7 @@ try {
     // Silos fazem parte do Plano Pro do dono da placa.
     require_once __DIR__ . '/../lib/gestao.php';
     exigir_recurso($pdo, (int) $dispositivo['usuario_id'], 'silos');
+    garantir_tabelas_armazenamento($pdo); // antes da transação (CREATE TABLE faz commit implícito)
 
     $buscar = $pdo->prepare(
         'SELECT a.* FROM armazenamentos a JOIN fazendas f ON f.id = a.fazenda_id

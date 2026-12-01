@@ -603,3 +603,219 @@ body.dark .visao-3d-ajuda {
         justify-content: center;
     }
 }
+
+/* ======================================================
+   Conectar ESP32: assistente em 4 passos com o Bento
+   (frontend/js/gestao-fazenda.js → irPassoEsp)
+====================================================== */
+
+.esp-assistente {
+    width: min(560px, 100%);
+}
+
+.esp-etapas {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+}
+
+.esp-etapas li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 4px solid var(--borda);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--suave);
+}
+
+.esp-etapas li span {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--borda);
+    color: #fff;
+    font-size: 11px;
+}
+
+.esp-etapas li.ativa { border-color: var(--verde-claro); color: var(--verde); }
+.esp-etapas li.ativa span { background: var(--verde); }
+.esp-etapas li.feita { border-color: var(--verde-claro); }
+.esp-etapas li.feita span { background: var(--verde-claro); }
+
+.esp-bento {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.esp-bento .esp-mascote {
+    flex: none;
+    width: 84px;
+    margin: 0;
+    transform-origin: 50% 90%;
+}
+
+.esp-bento .esp-mascote.pulando { animation: esp-pulo .5s ease-out; }
+
+@keyframes esp-pulo {
+    0% { transform: translateY(0) rotate(0); }
+    40% { transform: translateY(-8px) rotate(-4deg); }
+    70% { transform: translateY(0) rotate(3deg); }
+    100% { transform: none; }
+}
+
+.esp-fala {
+    position: relative;
+    flex: 1;
+    margin: 6px 0 0;
+    padding: 12px 14px;
+    background: var(--verde-nevoa);
+    border-radius: 14px;
+    font-size: 14.5px;
+    line-height: 1.5;
+}
+
+.esp-fala::before {
+    content: "";
+    position: absolute;
+    top: 18px;
+    left: -8px;
+    border: 8px solid transparent;
+    border-left: 0;
+    border-right-color: var(--verde-nevoa);
+}
+
+.esp-checklist,
+.esp-sensores {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+}
+
+.esp-checklist li,
+.esp-sensores li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--borda);
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.esp-checklist li > i,
+.esp-sensores li > i {
+    flex: none;
+    font-size: 20px;
+    color: var(--verde-medio);
+}
+
+.esp-check {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--verde);
+    color: #fff;
+    font-size: 15px;
+}
+
+.esp-sensores li.bloqueado .esp-check {
+    background: transparent;
+    border: 2px solid var(--borda);
+}
+
+.esp-sensores li div { flex: 1; }
+.esp-sensores li small { display: block; font-size: 12px; color: var(--suave); }
+.esp-sensores li.bloqueado { opacity: .6; }
+
+.esp-tag-pro {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #fff4d6;
+    color: #8a6100;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.esp-serial {
+    margin-bottom: 14px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #14181a;
+    color: #d7e3d0;
+    font-size: 13px;
+}
+
+.esp-serial-topo {
+    display: block;
+    padding: 6px 12px;
+    background: #232a2c;
+    color: #9fb0a5;
+    font-size: 11.5px;
+}
+
+.esp-serial code {
+    display: block;
+    padding: 10px 12px;
+    line-height: 1.6;
+    font-family: Consolas, "Courier New", monospace;
+}
+
+.esp-serial mark {
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: #f1c40f;
+    color: #14181a;
+}
+
+.esp-proximos {
+    margin: 0 0 12px;
+    padding-left: 20px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.esp-proximos li + li { margin-top: 6px; }
+
+.esp-codigo {
+    margin: 6px 0 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #14181a;
+    color: #d7e3d0;
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.esp-silo-info {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #fdf6e3;
+    font-size: 13.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .esp-bento .esp-mascote.pulando { animation: none; }
+}
+
+body.dark .esp-fala { background: #26331f; color: #eef3e8; }
+body.dark .esp-fala::before { border-right-color: #26331f; }
+body.dark .esp-checklist li,
+body.dark .esp-sensores li { border-color: #33402f; }
+body.dark .esp-silo-info { background: #2c2a1c; color: #f3ecd2; }
+body.dark .esp-etapas li.ativa { color: #b7d98b; }

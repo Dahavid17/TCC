@@ -15,6 +15,7 @@ require_once __DIR__ . '/../lib/armazenamento.php';
 // Leituras do ESP32: backend/iot/armazenamento_receber.php (autenticado pelo token da placa).
 try {
     [$pdo, $usuarioId] = inicio_gestao('silos');
+    garantir_tabelas_armazenamento($pdo);
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $where = 'f.usuario_id = :usuario';

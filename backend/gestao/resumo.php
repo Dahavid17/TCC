@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../lib/api.php';
 require_once __DIR__ . '/../lib/iot.php';
+require_once __DIR__ . '/../lib/gestao.php';        // plano (silos são do Plano Pro)
+require_once __DIR__ . '/../lib/armazenamento.php';
 
 // GET [?fazenda_id=N]: resumo da Gestão da Fazenda (propriedades, talhões, safras e
 // leituras reais dos sensores IoT das placas ESP32 do produtor).
@@ -36,6 +38,7 @@ try {
     $resumo = ['propriedades' => count($fazendas), 'talhoes' => 0, 'safras_ativas' => 0, 'dispositivos' => 0];
     $sensores = [];
     $dispositivos = [];
+    $silos = [];
 
     if ($ids) {
         $marcadores = implode(',', array_fill(0, count($ids), '?'));
@@ -110,6 +113,60 @@ try {
             'segundos_sem_sinal' => $d['segundos_sem_sinal'] === null ? null : max(0, (int) $d['segundos_sem_sinal']),
         ], $stmt->fetchAll());
 
+        // Silos com a última leitura (Plano Pro). Ficam só na Gestão da Fazenda, sem
+        // mexer nos anúncios do marketplace.
+        // Opcional: qualquer erro aqui não derruba o painel dos sensores.
+        try {
+            $plano = plano_do_usuario($pdo, $usuarioId);
+            if ($plano !== null && in_array('silos', RECURSOS_POR_PLANO[$plano], true)) {
+                garantir_tabelas_armazenamento($pdo);
+                $stmt = $pdo->prepare(
+                    "SELECT a.id, a.codigo, a.nome, a.produto, a.capacidade, a.unidade_capacidade, a.dispositivo_codigo,
+                            a.alerta_minimo_pct, a.alerta_maximo_pct
+                       FROM armazenamentos a
+                      WHERE a.fazenda_id IN ($marcadores)
+                      ORDER BY a.nome, a.id"
+                );
+                $stmt->execute($ids);
+                $linhasSilos = $stmt->fetchAll();
+
+                $leiturasSilo = $pdo->prepare(
+                    'SELECT nivel_pct, volume, peso_kg, temperatura, data_hora, TIMESTAMPDIFF(SECOND, data_hora, NOW()) AS segundos
+                       FROM leituras_armazenamento WHERE armazenamento_id = :id
+                      ORDER BY data_hora DESC, id DESC LIMIT ' . IOT_LEITURAS_HISTORICO
+                );
+
+                foreach ($linhasSilos as $a) {
+                    $leiturasSilo->execute([':id' => $a['id']]);
+                    $leituras = $leiturasSilo->fetchAll();
+                    $u = $leituras[0] ?? null;
+                    $silos[] = [
+                        'id'                 => (int) $a['id'],
+                        'codigo'             => $a['codigo'],
+                        'nome'               => $a['nome'],
+                        'produto'            => $a['produto'],
+                        'capacidade'         => (float) $a['capacidade'],
+                        'unidade'            => $a['unidade_capacidade'],
+                        'placa'              => $a['dispositivo_codigo'],
+                        'alerta_minimo_pct'  => (float) $a['alerta_minimo_pct'],
+                        'alerta_maximo_pct'  => (float) $a['alerta_maximo_pct'],
+                        'nivel_pct'          => $u && $u['nivel_pct'] !== null ? (float) $u['nivel_pct'] : null,
+                        'volume'             => $u && $u['volume'] !== null ? (float) $u['volume'] : null,
+                        'peso_kg'            => $u && $u['peso_kg'] !== null ? (float) $u['peso_kg'] : null,
+                        'temperatura'        => $u && $u['temperatura'] !== null ? (float) $u['temperatura'] : null,
+                        'segundos_sem_sinal' => $u ? max(0, (int) $u['segundos']) : null,
+                        'historico'          => array_reverse(array_values(array_filter(
+                            array_map(fn(array $l) => $l['nivel_pct'] === null ? null : (float) $l['nivel_pct'], $leituras),
+                            fn($v) => $v !== null
+                        ))),
+                    ];
+                }
+            }
+        } catch (Throwable $erroSilos) {
+            error_log('[MARKETPLACE_GESTAO_RESUMO_SILOS] ' . $erroSilos->getMessage());
+            $silos = [];
+        }
+
         // Placas distintas (cada ESP32 traz vários sensores).
         $resumo['dispositivos'] = count(array_unique(array_merge(
             array_column($sensores, 'codigo'),
@@ -123,6 +180,7 @@ try {
         'resumo'       => $resumo,
         'sensores'     => $sensores,
         'dispositivos' => $dispositivos,
+        'silos'        => $silos,
     ]);
 } catch (Throwable $erro) {
     error_log('[MARKETPLACE_GESTAO_RESUMO] ' . $erro->getMessage());

@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="../css/tokens.css?v=20261125">
     <link rel="stylesheet" href="../css/painel.css?v=20261125">
     <link rel="stylesheet" href="../css/estoque.css?v=20261125">
-    <link rel="stylesheet" href="../css/gestao-fazenda.css?v=6">
+    <link rel="stylesheet" href="../css/gestao-fazenda.css?v=7">
     <link rel="stylesheet" href="../css/gestao-planos.css?v=1">
     <link rel="stylesheet" href="../css/modulos.css?v=2">
 
@@ -454,11 +454,11 @@
 
     </main>
 
-    <!-- MODAL: CONECTAR ESP32 -->
+    <!-- MODAL: CONECTAR ESP32 (assistente em 4 passos com o Bento) -->
 
     <div class="modal" id="modalEsp" role="dialog" aria-modal="true" aria-labelledby="tituloModalEsp">
 
-        <div class="modal-box">
+        <div class="modal-box esp-assistente">
 
             <div class="modal-header">
 
@@ -470,82 +470,157 @@
 
             </div>
 
-            <form id="formEsp" novalidate>
+            <ol class="esp-etapas" aria-label="Etapas da conexão">
+                <li data-etapa="1"><span>1</span> Preparar</li>
+                <li data-etapa="2"><span>2</span> Sensores</li>
+                <li data-etapa="3"><span>3</span> Código</li>
+                <li data-etapa="4"><span>4</span> Token</li>
+            </ol>
 
-                <div class="campo">
-                    <label for="espCodigo">Código do dispositivo</label>
-                    <input id="espCodigo" name="codigo" required maxlength="40" autocomplete="off"
-                        spellcheck="false" placeholder="Ex.: ESP32-MR-1A2B3C">
-                    <small class="campo-ajuda">Aparece no monitor serial do ESP32 assim que a placa liga.</small>
-                </div>
+            <div class="esp-bento">
+                <div class="tour-mascote esp-mascote" id="espBento" aria-hidden="true"></div>
+                <p class="esp-fala" id="espFala" aria-live="polite"></p>
+            </div>
 
-                <div class="campo">
-                    <label for="espNome">Nome da estação <span class="opcional">(opcional)</span></label>
-                    <input id="espNome" name="nome" maxlength="120" placeholder="Estação do talhão 1">
-                </div>
+            <!-- Passo 1: o que precisa ter em mãos -->
+            <section class="esp-passo" data-passo="1">
 
-                <div class="campo hidden" id="campoFazenda">
-                    <label for="espFazenda">Propriedade</label>
-                    <select id="espFazenda" name="fazenda_id"></select>
-                </div>
-
-                <fieldset class="nova-fazenda hidden" id="novaFazenda">
-
-                    <legend>Sua primeira propriedade</legend>
-
-                    <div class="campo">
-                        <label for="fazNome">Nome da propriedade</label>
-                        <input id="fazNome" maxlength="150" placeholder="Sítio Boa Vista">
-                    </div>
-
-                    <div class="campo-linha">
-
-                        <div class="campo">
-                            <label for="fazLocal">Localização <span class="opcional">(opcional)</span></label>
-                            <input id="fazLocal" maxlength="255" placeholder="Arceburgo - MG">
-                        </div>
-
-                        <div class="campo">
-                            <label for="fazArea">Área (ha) <span class="opcional">(opcional)</span></label>
-                            <input id="fazArea" inputmode="decimal" placeholder="12,5">
-                        </div>
-
-                    </div>
-
-                </fieldset>
-
-                <span class="msg-erro" id="espErro" role="alert"></span>
+                <ul class="esp-checklist">
+                    <li>
+                        <i class="bi bi-cpu" aria-hidden="true"></i>
+                        <div><strong>A placa ESP32</strong> com os sensores já ligados, como no desenho do circuito da maquete.</div>
+                    </li>
+                    <li>
+                        <i class="bi bi-usb-plug" aria-hidden="true"></i>
+                        <div><strong>Um cabo USB de dados</strong> ligando a placa ao computador.</div>
+                    </li>
+                    <li>
+                        <i class="bi bi-code-slash" aria-hidden="true"></i>
+                        <div><strong>O programa da maquete</strong> (<code>maquete_esp32.ino</code>) já enviado para a placa pela Arduino IDE.</div>
+                    </li>
+                </ul>
 
                 <div class="modal-actions">
-                    <button type="button" class="btn-secundario" id="cancelarEsp">Cancelar</button>
-                    <button type="submit" class="btn-primario" id="salvarEsp">Conectar</button>
+                    <button type="button" class="btn-secundario" id="cancelarEsp">Agora não</button>
+                    <button type="button" class="btn-primario" data-esp-ir="2">Tenho tudo, vamos lá <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
                 </div>
 
-            </form>
+            </section>
 
-            <div class="esp-sucesso hidden" id="espSucesso">
+            <!-- Passo 2: sensores que a placa vai mandar (já marcados) -->
+            <section class="esp-passo" data-passo="2" hidden>
+
+                <ul class="esp-sensores" id="espSensores"></ul>
+
+                <p class="campo-ajuda">
+                    Já vêm todos marcados: são os sensores da maquete. Se algum não estiver ligado ainda,
+                    tudo bem: o card dele fica "Aguardando primeira leitura" até chegar o primeiro valor.
+                </p>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn-secundario" data-esp-ir="1"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</button>
+                    <button type="button" class="btn-primario" data-esp-ir="3">Próximo <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+                </div>
+
+            </section>
+
+            <!-- Passo 3: código da placa -->
+            <section class="esp-passo" data-passo="3" hidden>
+
+                <div class="esp-serial" aria-hidden="true">
+                    <span class="esp-serial-topo"><i class="bi bi-terminal"></i> Arduino IDE · Monitor Serial · 115200</span>
+                    <code>Marketplace Rural - maquete (lavoura + clima + silo)<br>Codigo do dispositivo: <mark>ESP32-MR-1A2B3C</mark></code>
+                </div>
+
+                <form id="formEsp" novalidate>
+
+                    <div class="campo">
+                        <label for="espCodigo">Código do dispositivo</label>
+                        <input id="espCodigo" name="codigo" required maxlength="40" autocomplete="off"
+                            spellcheck="false" placeholder="Ex.: ESP32-MR-1A2B3C">
+                        <small class="campo-ajuda">É o texto destacado acima, que aparece no Monitor Serial assim que a placa liga.</small>
+                    </div>
+
+                    <div class="campo">
+                        <label for="espNome">Nome da estação <span class="opcional">(opcional)</span></label>
+                        <input id="espNome" name="nome" maxlength="120" placeholder="Maquete da fazenda">
+                    </div>
+
+                    <div class="campo hidden" id="campoFazenda">
+                        <label for="espFazenda">Propriedade</label>
+                        <select id="espFazenda" name="fazenda_id"></select>
+                    </div>
+
+                    <fieldset class="nova-fazenda hidden" id="novaFazenda">
+
+                        <legend>Sua primeira propriedade</legend>
+
+                        <div class="campo">
+                            <label for="fazNome">Nome da propriedade</label>
+                            <input id="fazNome" maxlength="150" placeholder="Sítio Boa Vista">
+                        </div>
+
+                        <div class="campo-linha">
+
+                            <div class="campo">
+                                <label for="fazLocal">Localização <span class="opcional">(opcional)</span></label>
+                                <input id="fazLocal" maxlength="255" placeholder="Arceburgo - MG">
+                            </div>
+
+                            <div class="campo">
+                                <label for="fazArea">Área (ha) <span class="opcional">(opcional)</span></label>
+                                <input id="fazArea" inputmode="decimal" placeholder="12,5">
+                            </div>
+
+                        </div>
+
+                    </fieldset>
+
+                    <span class="msg-erro" id="espErro" role="alert"></span>
+
+                    <div class="modal-actions">
+                        <button type="button" class="btn-secundario" data-esp-ir="2"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</button>
+                        <button type="submit" class="btn-primario" id="salvarEsp">Conectar</button>
+                    </div>
+
+                </form>
+
+            </section>
+
+            <!-- Passo 4: token e onde colar -->
+            <section class="esp-passo esp-sucesso" data-passo="4" id="espSucesso" hidden>
 
                 <p class="esp-sucesso-titulo">
                     <i class="bi bi-check-circle-fill"></i> <span id="espSucessoMsg">ESP32 conectado ao seu perfil.</span>
                 </p>
 
-                <p>Token da placa <strong id="espSucessoCodigo"></strong> — copie agora, ele não será exibido de novo:</p>
+                <p>Token da placa <strong id="espSucessoCodigo"></strong>. Copie agora, ele não aparece de novo:</p>
 
                 <div class="token-box">
                     <code id="espToken"></code>
                     <button type="button" class="btn-secundario" id="copiarToken"><i class="bi bi-clipboard"></i> Copiar</button>
                 </div>
 
+                <ol class="esp-proximos">
+                    <li>No programa <code>maquete_esp32.ino</code>, cole o token entre as aspas:
+                        <pre class="esp-codigo">const char* TOKEN_DISPOSITIVO = "<span id="espTokenCodigo"></span>";</pre>
+                    </li>
+                    <li>Coloque o nome e a senha do Wi-Fi (<code>WIFI_SSID</code> e <code>WIFI_SENHA</code>). Use o roteador do celular, em 2,4 GHz.</li>
+                    <li>Envie o programa de novo para a placa. No Monitor Serial deve aparecer <code>HTTP 201</code>, e os cards ficam "Ao vivo".</li>
+                </ol>
+
+                <p class="esp-silo-info hidden" id="espSiloInfo"></p>
+
                 <p class="campo-ajuda">
-                    Cole o token em <code>iot/ponte-wokwi/config.json</code>, no campo <code>dispositivos</code>,
-                    ao lado do código da placa. A ponte recarrega o arquivo sozinha e as leituras começam a chegar.
+                    Usando o simulador Wokwi com a ponte? Cole o token em <code>iot/ponte-wokwi/config.json</code>,
+                    ao lado do código da placa.
                 </p>
 
                 <div class="modal-actions">
                     <button type="button" class="btn-primario" id="concluirEsp">Concluir</button>
                 </div>
 
-            </div>
+            </section>
 
         </div>
 
@@ -598,7 +673,7 @@
     <script src="../js/onboarding.js?v=20261127b"></script>
     <script src="../js/planos-catalogo.js?v=2"></script>
     <script src="../js/gestao-demo.js?v=1"></script>
-    <script src="../js/gestao-fazenda.js?v=9"></script>
+    <script src="../js/gestao-fazenda.js?v=10"></script>
 
 </body>
 
