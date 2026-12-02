@@ -18,7 +18,20 @@ export const GRUPOS = {
     plantacao: { nome: "Plantação", cor: "#8b5cf6" },
     estufa: { nome: "Estufa inteligente", cor: "#1e9fd0" },
     maquinario: { nome: "Maquinário", cor: "#ef8a1f" },
+    armazenagem: { nome: "Armazenagem", cor: "#0f9f8f" },
 };
+
+// Relés da maquete (mesmas chaves de ATUADORES_ESTACAO em backend/lib/iot.php).
+// Valor 1 = ligado, 0 = desligado.
+export const RELES = [
+    { chave: "irrigacao", rotulo: "Irrigação", rele: "IN1" },
+    { chave: "luz", rotulo: "Iluminação", rele: "IN2" },
+    { chave: "exaustor", rotulo: "Exaustor (gás)", rele: "IN3" },
+    { chave: "ventilacao", rotulo: "Ventilação", rele: "IN4" },
+];
+
+// Silo da cena: a mesma capacidade do silo padrão do site (backend/lib/armazenamento.php).
+export const SILO_CAPACIDADE_T = 500;
 
 export const SENSORES = [
     // ---------- PLANTAÇÃO ----------
@@ -104,16 +117,51 @@ export const SENSORES = [
         ],
     },
     {
-        id: "estufa-co2",
+        id: "estufa-gas",
         grupo: "estufa",
-        nome: "Nível de CO₂",
-        sigla: "CO₂",
+        nome: "Gás e fumaça (MQ-2)",
+        nomeCurto: "Gás e fumaça",
+        sigla: "GÁS",
         local: "Bancada B",
         dispositivo: "ESP32-ES-04",
         posicao: [7.9, 1.1, -2.8],
         haste: 0.55,
         campos: [
-            { chave: "co2", rotulo: "CO₂", unidade: "ppm", inicial: 820, min: 350, max: 2000, passo: 25, ideal: [600, 1200], casas: 0, pico: 0.03 },
+            { chave: "gas", rotulo: "Gás / fumaça", unidade: "%", inicial: 18, min: 0, max: 100, passo: 1.2, ideal: [0, 30], casas: 1, pico: 0.03 },
+        ],
+    },
+    {
+        id: "estufa-reles",
+        grupo: "estufa",
+        nome: "Relés de automação",
+        nomeCurto: "Relés",
+        sigla: "ON",
+        local: "Quadro elétrico da estufa",
+        dispositivo: "ESP32-ES-05",
+        posicao: [9.78, 1.45, -5.6],
+        haste: 0.35,
+        exibicao: "estados",
+        // A cena calcula o estado a partir das leituras (FazendaInteligente.jsx) quando a placa
+        // não manda os relés de verdade; estes valores servem só de ponto de partida.
+        campos: RELES.map((r) => ({ chave: r.chave, rotulo: `${r.rotulo} (${r.rele})`, unidade: "", estado: true, inicial: 0, min: 0, max: 1, passo: 0, retorno: 0, casas: 0 })),
+    },
+
+    // ---------- ARMAZENAGEM ----------
+    {
+        id: "silo-nivel",
+        grupo: "armazenagem",
+        nome: "Nível do silo (HC-SR04)",
+        nomeCurto: "Silo de grãos",
+        sigla: "SILO",
+        local: "SILO-01 · milho",
+        dispositivo: "ESP32-AR-01",
+        posicao: [8.6, 4.35, 0.6],
+        haste: 0.4,
+        campos: [
+            // Esvazia devagar e, ao chegar no mínimo, enche de novo (caminhão descarregando).
+            { chave: "nivel", rotulo: "Nível", unidade: "%", inicial: 68, min: 12, max: 94, passo: 0.08, deriva: -0.35, retorno: 0, ciclo: true, ideal: [20, 95], casas: 1 },
+            { chave: "toneladas", rotulo: "Guardado", unidade: "t", min: 0, max: SILO_CAPACIDADE_T, casas: 1, derivar: (v) => (v.nivel * SILO_CAPACIDADE_T) / 100 },
+            { chave: "sacas", rotulo: "Em sacas de 60 kg", unidade: "sc", min: 0, max: (SILO_CAPACIDADE_T * 1000) / 60, casas: 0, derivar: (v) => (v.nivel * SILO_CAPACIDADE_T * 1000) / 100 / 60 },
         ],
     },
 

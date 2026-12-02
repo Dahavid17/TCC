@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { COR_STATUS, ROTULO_STATUS, formatar, formatarNumero, statusDoCampo } from "../dados/status";
+import { COR_STATUS, ROTULO_STATUS, estaLigado, formatar, formatarNumero, statusDoCampo } from "../dados/status";
 
 const MARGEM = 8;
 
@@ -76,7 +76,9 @@ export function PainelSensor({ sensor, grupo, leitura, status, fixo, onFechar })
                     )}
                 </div>
 
-                {sensor.exibicao === "barras" ? (
+                {sensor.exibicao === "estados" ? (
+                    <Estados campos={sensor.campos} dados={dados} />
+                ) : sensor.exibicao === "barras" ? (
                     <Barras campos={sensor.campos} dados={dados} />
                 ) : (
                     <>
@@ -100,7 +102,7 @@ export function PainelSensor({ sensor, grupo, leitura, status, fixo, onFechar })
 
                 <div className="painel-rodape">
                     <span className="painel-status">{ROTULO_STATUS[status]}</span>
-                    {principal.ideal && sensor.exibicao !== "barras" && (
+                    {principal.ideal && !sensor.exibicao && (
                         <span>
                             Ideal {formatarNumero(principal.ideal[0], principal.casas)}–{formatarNumero(principal.ideal[1], principal.casas)} {principal.unidade}
                         </span>
@@ -146,6 +148,25 @@ function Grafico({ valores, campo }) {
             )}
             <polyline points={pontos} fill="none" stroke="var(--cor-linha)" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         </svg>
+    );
+}
+
+// Relés: uma linha por equipamento, com a "luz" acesa quando está ligado.
+function Estados({ campos, dados }) {
+    return (
+        <ul className="painel-estados">
+            {campos.map((c) => {
+                const ligado = estaLigado(dados[c.chave]?.valor);
+
+                return (
+                    <li key={c.chave} className={ligado ? "ligado" : ""}>
+                        <span className="estado-luz" aria-hidden="true" />
+                        <span>{c.rotulo}</span>
+                        <strong>{formatar(dados[c.chave]?.valor, c)}</strong>
+                    </li>
+                );
+            })}
+        </ul>
     );
 }
 

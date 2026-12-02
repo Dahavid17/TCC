@@ -5,7 +5,8 @@
 // primeira placa real enviar leituras, gestao-fazenda.js passa a usar só o backend e este
 // arquivo deixa de ser usado — nada mais precisa mudar.
 //
-// As leituras "reagem" aos atuadores da automação (irrigação, ventilação, luz), para a
+// Inclui o sensor de gás (MQ-2) e o silo SILO-01, como a maquete real (iot/maquete).
+// As leituras "reagem" aos atuadores da automação (irrigação, ventilação, luz, exaustor), para a
 // demonstração mostrar a automação funcionando: a terra seca, a irrigação liga, a umidade sobe.
 //
 // Também simula o trator (Plano Pro), que hoje não tem sensor real equivalente.
@@ -20,11 +21,18 @@ window.GestaoDemo = (function () {
         { tipo: "umidade_solo", nome: "Umidade do solo", unidade: "%", inicial: 41, min: 5, max: 95, passo: 0.6, deriva: -0.9 },
         { tipo: "temperatura", nome: "Temperatura do ar", unidade: "°C", inicial: 26.5, min: 10, max: 42, passo: 0.25, deriva: 0.18 },
         { tipo: "umidade_ar", nome: "Umidade do ar", unidade: "%", inicial: 66, min: 20, max: 98, passo: 1.2, deriva: 0 },
-        { tipo: "luminosidade", nome: "Luminosidade", unidade: "lx", inicial: 15500, min: 0, max: 60000, passo: 900, deriva: -350 }
+        { tipo: "luminosidade", nome: "Luminosidade", unidade: "lx", inicial: 15500, min: 0, max: 60000, passo: 900, deriva: -350 },
+        // MQ-2: sobe devagar (fumaça/gás acumulando na estufa) até o exaustor ligar.
+        { tipo: "gas", nome: "Gás e fumaça", unidade: "%", inicial: 22, min: 5, max: 90, passo: 0.8, deriva: 0.7 }
     ];
 
     const estado = {};
-    let atuadores = { irrigacao: false, ventilacao: false, luz: false };
+    let atuadores = { irrigacao: false, ventilacao: false, luz: false, exaustor: false };
+
+    // Silo da estação de exemplo (mesmo formato de resumo.php > silos): a fazenda vai
+    // tirando grão aos poucos e, quando o nível fica baixo, o silo é reabastecido.
+    const SILO = { capacidade: 500, unidade: "tonelada", minimo: 15 };
+    let nivelSilo = [];
 
     function limitar(valor, s) {
         return Math.min(s.max, Math.max(s.min, valor));
@@ -38,6 +46,7 @@ window.GestaoDemo = (function () {
         if (s.tipo === "umidade_solo" && atuadores.irrigacao) deriva = 2.6;
         if (s.tipo === "temperatura" && atuadores.ventilacao) deriva = -0.45;
         if (s.tipo === "umidade_ar" && atuadores.irrigacao) deriva = 0.6;
+        if (s.tipo === "gas" && atuadores.exaustor) deriva = -3.2;
         if (s.tipo === "luminosidade") {
             deriva = atuadores.luz ? 2200 : s.deriva;
             if (atual > 26000) deriva = -900; // nuvem passando
@@ -67,6 +76,15 @@ window.GestaoDemo = (function () {
             const ajuste = s.inicial - h[h.length - 1];
             estado[s.tipo] = h.map(v => s.unidade === "lx" ? Math.round(limitar(v + ajuste, s)) : Math.round(limitar(v + ajuste, s) * 10) / 10);
         });
+
+        nivelSilo = [74];
+        for (let i = 1; i < HISTORICO; i++) nivelSilo.push(proximoNivelSilo(nivelSilo[i - 1]));
+    }
+
+    // Nível do silo: cai ~0,4 ponto por leitura; abaixo do mínimo, chega um caminhão e enche.
+    function proximoNivelSilo(atual) {
+        if (atual <= SILO.minimo + 2) return 88 + Math.random() * 6;
+        return Math.max(0, Math.round((atual - 0.25 - Math.random() * 0.3) * 10) / 10);
     }
 
     function avancar() {
@@ -75,6 +93,33 @@ window.GestaoDemo = (function () {
             h.push(proximo(s, h[h.length - 1]));
             if (h.length > HISTORICO) h.shift();
         });
+
+        nivelSilo.push(proximoNivelSilo(nivelSilo[nivelSilo.length - 1]));
+        if (nivelSilo.length > HISTORICO) nivelSilo.shift();
+    }
+
+    function siloExemplo() {
+        const nivel = nivelSilo[nivelSilo.length - 1];
+        const volume = Math.round(SILO.capacidade * nivel) / 100;
+
+        return {
+            id: -100,
+            codigo: "SILO-01",
+            nome: "Silo de grãos (exemplo)",
+            produto: "Milho",
+            capacidade: SILO.capacidade,
+            unidade: SILO.unidade,
+            placa: CODIGO,
+            alerta_minimo_pct: SILO.minimo,
+            alerta_maximo_pct: 95,
+            nivel_pct: nivel,
+            volume,
+            peso_kg: volume * 1000,
+            temperatura: null,
+            segundos_sem_sinal: 2,
+            historico: [...nivelSilo],
+            exemplo: true
+        };
     }
 
     // Uma "resposta" no formato de resumo.php. Cada chamada avança a simulação um passo.
@@ -102,6 +147,8 @@ window.GestaoDemo = (function () {
             fazendas: [{ id: 0, nome: "Sítio Boa Vista (exemplo)", localizacao: "Arceburgo - MG", area_total: 12.5 }],
             resumo: { propriedades: 1, talhoes: 4, safras_ativas: 2, dispositivos: plano === "pro" ? 2 : 1 },
             sensores,
+            // Silos são do Plano Pro (o mesmo recurso dos silos reais).
+            silos: plano === "pro" ? [siloExemplo()] : [],
             dispositivos: [{ codigo: CODIGO, nome: "Estação da estufa (exemplo)", segundos_sem_sinal: 2, exemplo: true }]
         };
     }

@@ -33,13 +33,24 @@ export function formatarNumero(valor, casas = 0) {
     return valor.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
 }
 
+// Campos de estado (relés): 1 = ligado, 0 = desligado.
+export function estaLigado(valor) {
+    return valor !== undefined && valor !== null && valor >= 0.5;
+}
+
 export function formatar(valor, campo) {
+    if (campo.estado) return valor === undefined || valor === null ? "—" : estaLigado(valor) ? "Ligado" : "Desligado";
     return `${formatarNumero(valor, campo.casas)} ${campo.unidade}`.trim();
 }
 
 // Texto curto para listas: valor principal ou, no NPK, os três nutrientes.
 export function resumoSensor(sensor, leitura) {
     const campos = leitura?.campos ?? {};
+
+    if (sensor.exibicao === "estados") {
+        const ligados = sensor.campos.filter((c) => estaLigado(campos[c.chave]?.valor)).length;
+        return `${ligados} de ${sensor.campos.length} ligados`;
+    }
 
     if (sensor.exibicao === "barras") {
         return sensor.campos.map((c) => `${c.sigla ?? c.rotulo} ${formatarNumero(campos[c.chave]?.valor, c.casas)}`).join(" · ");

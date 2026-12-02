@@ -6,7 +6,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const API = "../../backend/";
     const PLANOS = window.PLANOS_FAZENDA;
-    const VERSAO_CENA_3D = "5";
+    const VERSAO_CENA_3D = "6";
 
     /* ---------- TEMA ---------- */
 

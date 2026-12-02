@@ -1,12 +1,15 @@
 import { useMemo } from "react";
 import { useThree } from "@react-three/fiber";
 import { OrbitControls, OrthographicCamera } from "@react-three/drei";
-import { GRUPOS, SENSORES } from "./dados/sensores";
+import { GRUPOS, RELES, SENSORES } from "./dados/sensores";
+import { estaLigado } from "./dados/status";
 import { Terreno } from "./modelos/Terreno";
 import { Plantacao } from "./modelos/Plantacao";
 import { Estufa } from "./modelos/Estufa";
 import { Trator, Trilha, criarCurvaTrilha } from "./modelos/Trator";
 import { Decoracao } from "./modelos/Decoracao";
+import { Silo } from "./modelos/Silo";
+import { Irrigacao } from "./modelos/Equipamentos";
 import { MarcadorSensor } from "./sensores/MarcadorSensor";
 
 
@@ -56,6 +59,14 @@ export function Cena({ sensores = SENSORES, leituras, status, selecionado, emFoc
     const telaLarga = useThree((state) => state.size.width > 900);
     const alvo = useMemo(() => (telaLarga ? [-2.2, 0, 2.2] : [0, 0, 0]), [telaLarga]);
     const cargaAtual = leituras["trator-carga"]?.campos.carga?.valor ?? 50;
+    const nivelSilo = leituras["silo-nivel"]?.campos.nivel?.valor ?? 60;
+    const camposReles = leituras["estufa-reles"]?.campos;
+    const chaveReles = RELES.map((r) => (estaLigado(camposReles?.[r.chave]?.valor) ? 1 : 0)).join("");
+    // Estado dos relés (irrigação, luz, exaustor, ventilação) para os equipamentos da cena.
+    const reles = useMemo(
+        () => Object.fromEntries(RELES.map((r, i) => [r.chave, chaveReles[i] === "1"])),
+        [chaveReles]
+    );
     const tratorEmFoco = SENSORES_TRATOR.some((s) => s.id === emFoco || s.id === selecionado);
 
     const marcador = (sensor) => (
@@ -90,7 +101,9 @@ export function Cena({ sensores = SENSORES, leituras, status, selecionado, emFoc
 
             <Terreno />
             <Plantacao />
-            <Estufa />
+            <Estufa reles={reles} />
+            <Irrigacao ligado={reles.irrigacao} />
+            <Silo nivel={nivelSilo} />
             <Decoracao />
             <Trilha curva={curva} />
 

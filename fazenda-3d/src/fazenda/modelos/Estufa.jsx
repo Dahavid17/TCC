@@ -2,6 +2,7 @@ import { memo, useMemo } from "react";
 import * as THREE from "three";
 import { CORES } from "./materiais";
 import { aleatorio } from "./util";
+import { QuadroReles, Ventilador } from "./Equipamentos";
 
 // Estufa com teto em arco, paredes translúcidas, duas bancadas e vasos.
 // Para usar seu modelo: const { scene } = useGLTF("/modelos/estufa.glb"); return <primitive object={scene} />;
@@ -38,7 +39,9 @@ function Estrutura({ children, ...props }) {
     );
 }
 
-export const Estufa = memo(function Estufa() {
+// reles: estado dos 4 relés ({ irrigacao, luz, exaustor, ventilacao }). Luz acende as luzes de
+// cultivo; exaustor e ventilação giram os ventiladores; o quadro mostra os 4 LEDs.
+export const Estufa = memo(function Estufa({ reles = {} }) {
     const plantas = useMemo(() => {
         const rnd = aleatorio(7);
         return BANCADAS_Z.flatMap((z) =>
@@ -90,7 +93,7 @@ export const Estufa = memo(function Estufa() {
             {BANCADAS_Z.map((z) => (
                 <mesh key={z} position={[0, ALTURA + 0.15, z]}>
                     <boxGeometry args={[5.4, 0.06, 0.18]} />
-                    <meshStandardMaterial color={CORES.luzCultivo} emissive={CORES.luzCultivo} emissiveIntensity={0.9} />
+                    <meshStandardMaterial color={CORES.luzCultivo} emissive={CORES.luzCultivo} emissiveIntensity={reles.luz ? 1.8 : 0.08} />
                 </mesh>
             ))}
 
@@ -139,6 +142,12 @@ export const Estufa = memo(function Estufa() {
                 <cylinderGeometry args={[RAIO, RAIO, COMPRIMENTO, 8, 1, true, 0, Math.PI]} />
                 <Vidro />
             </mesh>
+
+            {/* Exaustor (IN3) na face +X, ao lado da porta, com luz de alarme de gás */}
+            <Ventilador ligado={Boolean(reles.exaustor)} alarme position={[COMPRIMENTO / 2 + 0.03, 1.65, 1.6]} rotation={[0, Math.PI / 2, 0]} />
+            {/* Ventilação (IN4) na parede lateral +Z */}
+            <Ventilador ligado={Boolean(reles.ventilacao)} position={[-1.8, 1.4, RAIO + 0.03]} />
+            <QuadroReles estados={reles} />
 
             {/* Porta na face +X (a que fica de frente para a câmera) */}
             <group position={[COMPRIMENTO / 2 + 0.02, 0, 0]}>

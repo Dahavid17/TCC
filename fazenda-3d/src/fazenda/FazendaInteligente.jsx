@@ -1,8 +1,8 @@
-import { Suspense, useCallback, useMemo, useState } from "react";
+import { Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Cena } from "./Cena";
 import { Legenda } from "./Legenda";
-import { SENSORES } from "./dados/sensores";
+import { RELES, SENSORES } from "./dados/sensores";
 import { statusDoSensor } from "./dados/status";
 import { useLeiturasSimuladas } from "./dados/useLeiturasSimuladas";
 import "./fazenda.css";
@@ -28,11 +28,34 @@ export function FazendaInteligente({ intervaloMs = 1500, leiturasReais = null, g
     const [emFoco, setEmFoco] = useState(null);
     const [zoomFator, setZoomFator] = useState(1);
 
+    const estadoReles = useRef({ irrigacao: false, luz: false, exaustor: false, ventilacao: false });
+
     const leituras = useMemo(() => {
         const todas = {};
         for (const sensor of SENSORES) {
             todas[sensor.id] = leiturasReais?.[sensor.id] ?? { ...simuladas[sensor.id], origem: "simulado" };
         }
+
+        // Sem relés vindos do site, liga/desliga cada um pelas leituras da cena (com folga,
+        // como a placa e a Automação fazem), para os equipamentos reagirem aos sensores.
+        if (!leiturasReais?.["estufa-reles"]) {
+            const valor = (id, campo) => todas[id]?.campos[campo]?.valor;
+            const e = estadoReles.current;
+            const regra = (chave, v, liga, desliga) => {
+                if (v === undefined || v === null) return;
+                if (!e[chave] && liga(v)) e[chave] = true;
+                else if (e[chave] && desliga(v)) e[chave] = false;
+            };
+            regra("irrigacao", valor("solo-umidade", "umidade"), (v) => v < 35, (v) => v > 55);
+            regra("luz", valor("estufa-luminosidade", "lux"), (v) => v < 12000, (v) => v > 16000);
+            regra("exaustor", valor("estufa-gas", "gas"), (v) => v >= 37, (v) => v <= 29);
+            regra("ventilacao", valor("estufa-temperatura", "temperatura"), (v) => v > 28, (v) => v < 25);
+
+            const campos = {};
+            for (const rele of RELES) campos[rele.chave] = { valor: e[rele.chave] ? 1 : 0, historico: [e[rele.chave] ? 1 : 0] };
+            todas["estufa-reles"] = { ...todas["estufa-reles"], campos };
+        }
+
         return todas;
     }, [simuladas, leiturasReais]);
 

@@ -26,9 +26,9 @@ window.PLANOS_FAZENDA = {
         recursos: { sensores: true, automacao: true, dashboard: false, maquinario: false, suporte: false, gestao: true, gestao_pro: false },
         itens: [
             { icone: "bi-cpu", texto: "Conexão de placas ESP32 com sensores" },
-            { icone: "bi-moisture", texto: "Umidade do solo, temperatura, umidade do ar e luz" },
+            { icone: "bi-moisture", texto: "Umidade do solo, temperatura, umidade do ar, luz e gás/fumaça" },
             { icone: "bi-droplet-half", texto: "Irrigação automática quando a terra secar" },
-            { icone: "bi-fan", texto: "Ventilação e iluminação automáticas da estufa" },
+            { icone: "bi-fan", texto: "Ventilação, iluminação e exaustor (alarme de gás) automáticos" },
             { icone: "bi-bell", texto: "Aviso na tela quando algo sair do normal" },
             { icone: "bi-map", texto: "Propriedades, talhões no mapa, safras e diário de campo" },
             { icone: "bi-calendar-check", texto: "Agenda com lembretes e controle financeiro" }
@@ -50,7 +50,7 @@ window.PLANOS_FAZENDA = {
         periodo: "por mês",
         chamada: "Tudo do Essencial, com painel completo em tempo real e equipe técnica na sua fazenda.",
         destaque: "Mais completo",
-        grupos3d: ["plantacao", "estufa", "maquinario"],
+        grupos3d: ["plantacao", "estufa", "maquinario", "armazenagem"],
         recursos: { sensores: true, automacao: true, dashboard: true, maquinario: true, suporte: true, gestao: true, gestao_pro: true },
         itens: [
             { icone: "bi-check2-all", texto: "Tudo o que vem no Plano Essencial" },
@@ -59,11 +59,12 @@ window.PLANOS_FAZENDA = {
             { icone: "bi-truck", texto: "Acompanhamento do trator: GPS, combustível e motor" },
             { icone: "bi-tools", texto: "Instalação e manutenção GRÁTIS pela nossa equipe" },
             { icone: "bi-speedometer2", texto: "Dashboard da gestão, documentos e silos" },
+            { icone: "bi-archive", texto: "Nível do silo ao vivo pelo sensor ultrassônico" },
             { icone: "bi-file-earmark-bar-graph", texto: "Relatórios em PDF e Excel com um clique" }
         ],
         passos: [
             { icone: "bi-person-gear", titulo: "Nossa equipe vai até você", texto: "Os técnicos instalam as placas e os sensores na sua fazenda, sem custo." },
-            { icone: "bi-broadcast", titulo: "Tudo é medido ao vivo", texto: "Solo, estufa e trator enviam as leituras em tempo real para o seu painel." },
+            { icone: "bi-broadcast", titulo: "Tudo é medido ao vivo", texto: "Solo, estufa, silo e trator enviam as leituras em tempo real para o seu painel." },
             { icone: "bi-graph-up-arrow", titulo: "Painel completo", texto: "Gráficos grandes, médias do dia e alertas mostram tudo o que acontece." },
             { icone: "bi-tools", titulo: "Manutenção garantida", texto: "Se um sensor parar, a equipe volta para consertar ou trocar, de graça." }
         ],

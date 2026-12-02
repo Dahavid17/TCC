@@ -8,7 +8,8 @@ import { leiturasDoResumo } from "./fazenda/dados/leiturasDoMarketplace";
 //
 // Uso:
 //   const cena = window.FazendaInteligente3D.montar(elemento, { sensoresReais: dados.sensores });
-//   cena.atualizar(dados.sensores);   // a cada resposta de backend/gestao/resumo.php
+//   cena.atualizar(dados);            // a cada resposta de backend/gestao/resumo.php
+//                                     // ({ sensores, silos, atuadores } ou só a lista de sensores)
 //   cena.desmontar();
 
 function criarLoja(inicial) {
@@ -35,13 +36,13 @@ function criarLoja(inicial) {
 //   (recriar o <Canvas> pode perder o contexto WebGL em alguns navegadores).
 
 function CenaDoMarketplace({ loja, lojaConfig }) {
-    const sensores = useSyncExternalStore(loja.assinar, loja.ler);
+    const dados = useSyncExternalStore(loja.assinar, loja.ler);
     const { titulo, grupos } = useSyncExternalStore(lojaConfig.assinar, lojaConfig.ler);
-    const leiturasReais = useMemo(() => leiturasDoResumo(sensores), [sensores]);
+    const leiturasReais = useMemo(() => leiturasDoResumo(dados), [dados]);
 
     return (
         <FazendaInteligente
-            leiturasReais={sensores.length ? leiturasReais : null}
+            leiturasReais={Object.keys(leiturasReais).length ? leiturasReais : null}
             grupos={grupos}
             incorporado
             titulo={titulo}
@@ -61,7 +62,8 @@ function montar(elemento, { sensoresReais = [], titulo = "Fazenda em 3D", grupos
     );
 
     return {
-        atualizar: (sensores) => loja.escrever(Array.isArray(sensores) ? sensores : []),
+        // Aceita a lista de sensores ou o resumo inteiro ({ sensores, silos, atuadores }).
+        atualizar: (dados) => loja.escrever(dados && typeof dados === "object" ? dados : []),
         configurar: (opcoes = {}) => lojaConfig.escrever({ ...lojaConfig.ler(), ...opcoes }),
         desmontar: () => raiz.unmount(),
     };

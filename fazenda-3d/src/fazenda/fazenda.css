@@ -469,6 +469,44 @@
     animation: none;
 }
 
+/* Relés: uma linha por equipamento, com a luz verde acesa quando está ligado */
+.painel-estados {
+    display: grid;
+    gap: 6px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12.5px;
+}
+
+.painel-estados li {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 8px;
+}
+
+.painel-estados strong {
+    color: #8a96a0;
+    font-weight: 700;
+}
+
+.painel-estados li.ligado strong {
+    color: #1f9d55;
+}
+
+.estado-luz {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #c7ced4;
+}
+
+.painel-estados li.ligado .estado-luz {
+    background: #2ecc71;
+    box-shadow: 0 0 6px 1px rgba(46, 204, 113, 0.7);
+}
+
 /* NPK: uma barra por nutriente, com a faixa ideal destacada */
 .painel-barras {
     display: grid;

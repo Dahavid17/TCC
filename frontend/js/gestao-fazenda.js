@@ -408,13 +408,15 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (!semDadosReais || !plano || !window.GestaoDemo) return dados;
 
         const exemplo = window.GestaoDemo.gerar(plano.id);
+        // Silos cadastrados de verdade têm prioridade; sem nenhum, aparece o silo da estação de exemplo.
+        const silos = dados.silos?.length ? dados.silos : (exemplo.silos || []);
 
         if (dados.fazendas.length) {
             // Mantém as propriedades reais e usa só as leituras de exemplo.
-            return { ...exemplo, fazendas: dados.fazendas, silos: dados.silos || [], resumo: { ...dados.resumo, dispositivos: exemplo.resumo.dispositivos } };
+            return { ...exemplo, fazendas: dados.fazendas, silos, resumo: { ...dados.resumo, dispositivos: exemplo.resumo.dispositivos } };
         }
 
-        return { ...exemplo, silos: dados.silos || [] };
+        return { ...exemplo, silos };
     }
 
     function renderizarPropriedade(fazendaId, lista = fazendas) {
@@ -494,10 +496,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             renderizarPropriedade(fazendaId, exibir.fazendas);
             renderizarSensores(exibir.sensores, exibir.dispositivos || [], exibir.silos || []);
-            atualizarCena3d(exibir.sensores);
-
             if (recursos.automacao) atualizarAutomacao(exibir.sensores, Boolean(exibir.exemplo), exibir.atuadores || []);
             if (recursos.dashboard) atualizarPainelPro(exibir.sensores);
+
+            // Depois da automação: sem relés reais, a cena 3D mostra os mesmos estados dos cards.
+            atualizarCena3d(exibir);
 
             iotAtualizacao.textContent =
                 `Painel atualizado às ${new Date().toLocaleTimeString("pt-BR")} · atualiza sozinho a cada ${INTERVALO_MS / 1000} s`;
@@ -1203,15 +1206,22 @@ document.addEventListener("DOMContentLoaded", async () => {
        Mostra os sensores do plano (tutorial). Só é baixado quando a seção chega perto da tela.
     ====================================================== */
 
-    const VERSAO_CENA_3D = "5";
+    const VERSAO_CENA_3D = "6";
     const palco3d = document.getElementById("palco3d");
     const estado3d = document.getElementById("estado3d");
     let cena3d = null;
-    let sensoresParaCena = [];
+    let sensoresParaCena = { sensores: [], silos: [], atuadores: [] };
 
-    function atualizarCena3d(sensores) {
+    // A cena recebe sensores, silos e relés (formato de resumo.php). Sem relés reais, manda
+    // o estado calculado pela Automação (o mesmo que aparece nos cards).
+    function atualizarCena3d(dados) {
 
-        sensoresParaCena = sensores || [];
+        const reais = (dados?.atuadores || []).filter(a => a.ligado !== null && a.ligado !== undefined);
+        const atuadores = reais.length || !recursos.automacao
+            ? reais
+            : Object.entries(ligados).map(([id, ligado]) => ({ id, ligado, codigo: dados?.dispositivos?.[0]?.codigo || "", segundos_sem_sinal: 0, simulado: true }));
+
+        sensoresParaCena = { sensores: dados?.sensores || [], silos: dados?.silos || [], atuadores };
         cena3d?.atualizar(sensoresParaCena);
     }
 
