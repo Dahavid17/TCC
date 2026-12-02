@@ -87,17 +87,27 @@ O desenho completo, com os trilhos 3V3, 5V e GND da protoboard, está em
 
 ![Circuito elétrico](maquete/circuito-eletrico.svg)
 
-| Zona | Sensor | Pino do sensor | ESP32 |
+> **Versão atual (dezembro/2026):** estufa + fazenda inteligente, com sensor de gás e 4 relés.
+> O desenho `circuito-eletrico.svg` e o `diagram.json` do Wokwi ainda são da versão anterior
+> (pinos 15, 5, 18, 19 e 21); vale a tabela abaixo.
+
+| Zona | Sensor / atuador | ESP32 | O que o site mostra |
 | --- | --- | --- | --- |
-| Lavoura | Umidade do solo (módulo) | VCC / GND / **AO** | **3V3** / GND / GPIO 35 |
-| Clima | DHT11 ou DHT22 | VCC / DATA / GND | 3V3 / GPIO 15 / GND |
-| Clima | Módulo LDR | VCC / GND / AO | 3V3 / GND / GPIO 34 |
-| Silo | HC-SR04 | VCC / GND | **5V (VIN)** / GND |
-| Silo | HC-SR04 | TRIG | GPIO 5 |
-| Silo | HC-SR04 | ECHO → **divisor** | GPIO 18 |
-| Alerta | LED vermelho (solo seco) | ânodo (+) via 220 Ω / cátodo (−) | GPIO 19 / GND |
-| Alerta | LED amarelo (silo baixo) | ânodo (+) via 220 Ω / cátodo (−) | GPIO 21 / GND |
-| Silo (opcional) | DHT11 extra | VCC / DATA / GND | 3V3 / GPIO 4 / GND |
+| Lavoura | Umidade do solo (HW-080 + HW-103) | GPIO 35 (D35) | Umidade do solo em % |
+| Clima | Módulo LDR (para GND + pull-up 10 kΩ) | GPIO 34 (D34) | Luminosidade em lux |
+| Estufa | MQ-2 (gás/fumaça) via divisor 10k/20k | GPIO 32 (D32) | Gás e fumaça em % da escala |
+| Clima | DHT11 (pull-up 10 kΩ) | GPIO 4 (D4) | Temperatura e umidade do ar |
+| Silo | HC-SR04 TRIG | GPIO 26 (D26) | — |
+| Silo | HC-SR04 ECHO → **divisor 1k/2k** | GPIO 27 (D27) | Nível do silo, t e sacas |
+| Lavoura | LED vermelho (via 220 Ω) | GPIO 25 (D25) | — (acende junto com a luz) |
+| Relés | IN1 irrigação | GPIO 19 (D19) | Irrigação: ligada/desligada |
+| Relés | IN2 iluminação da estufa | GPIO 18 (D18) | Iluminação: ligada/desligada |
+| Relés | IN3 exaustor / alarme de gás | GPIO 17 (TX2) | Exaustor: ligado/desligado |
+| Relés | IN4 ventilação | GPIO 16 (RX2) | Ventilação: ligada/desligada |
+
+A placa decide sozinha quando ligar cada relé (funciona mesmo sem internet) e envia ao site
+o **estado real** de cada um. Na Gestão da Fazenda, os cards de Automação mostram
+"Relé IN… da placa … · Ao vivo" no lugar dos botões de simulação.
 
 ### ⚠️ Três cuidados que evitam queimar a placa
 
@@ -105,7 +115,7 @@ O desenho completo, com os trilhos 3V3, 5V e GND da protoboard, está em
    só aguenta 3,3 V nos pinos. Use um divisor de tensão:
 
    ```
-   ECHO ──[ 1 kΩ ]──┬── GPIO 18
+   ECHO ──[ 1 kΩ ]──┬── GPIO 27
                     │
                  [ 2 kΩ ]
                     │
@@ -115,7 +125,7 @@ O desenho completo, com os trilhos 3V3, 5V e GND da protoboard, está em
    Saem cerca de 3,3 V. Com o **HC-SR04P**, ligue o VCC no 3V3 e dispense o divisor.
 2. **Sensor de solo e LDR em 3V3, nunca em 5 V:** a saída AO acompanha a alimentação, e 5 V
    num pino analógico estraga o ESP32.
-3. **Pinos analógicos 34 e 35:** pertencem ao ADC1. Os pinos do ADC2 param de funcionar quando
+3. **Pinos analógicos 32, 34 e 35:** pertencem ao ADC1. Os pinos do ADC2 param de funcionar quando
    o Wi-Fi está ligado.
 
 O pino digital **DO** do módulo de solo não é usado. O LED que vem no módulo acende sozinho
@@ -143,8 +153,10 @@ quando a terra fica molhada (gire o potenciômetro azul do módulo para ajustar 
 
 ## 5. Configurar o site e a placa
 
-1. **Instale a Arduino IDE** com a placa "ESP32 Dev Module" e a biblioteca
-   **DHT sensor library for ESPx**. Abra `iot/maquete/maquete_esp32/maquete_esp32.ino`.
+1. **Instale a Arduino IDE** com a placa "ESP32 Dev Module" e as bibliotecas
+   **DHT sensor library** (Adafruit) e **Adafruit Unified Sensor**. Abra
+   `iot/maquete/maquete_esp32/maquete_esp32.ino`. O código da placa (`ESP32-MR-XXXXXX`) é
+   gerado pelo MAC e aparece no Monitor Serial ao ligar.
 2. **Conecte a placa no site:** entre com uma conta de produtor e clique em
    *Gestão da Fazenda > Conectar ESP32*. O Bento guia em 4 passos:
    1. **Preparar:** o que você precisa ter em mãos.
@@ -152,27 +164,32 @@ quando a terra fica molhada (gire o potenciômetro azul do módulo para ajustar 
    3. **Código:** onde achar o código no Monitor Serial e onde colar.
    4. **Token:** o token para copiar e o trecho exato do `.ino` onde colar (`TOKEN_DISPOSITIVO`).
 3. **O silo é criado sozinho.** Em conta **Plano Pro** (ou de administrador), ao conectar a
-   placa o site já cria o silo `SILO-01` ligado a ela, com milho, 500 t e altura útil de 15 cm.
+   placa o site já cria o silo `SILO-01` ligado a ela, com milho, 500 t e altura útil de 21 cm.
    Por isso use uma conta assim na apresentação. Para ajustar, abra
    *Gestão Rural > Silos (IoT)* e edite:
    - **Capacidade:** o silo **real** que a maquete representa. O site converte o nível em
      toneladas e sacas com esse número.
-   - **Altura útil (cm):** a distância do sensor até o fundo do pote vazio **menos 3**. Exemplo:
-     o Monitor Serial mostrou 18 cm com o pote vazio, então a altura útil é 15. Ajuste também
-     `ALTURA_UTIL_CM` no código, que serve só para o LED.
+   - **Altura útil (cm):** `SILO_DIST_VAZIO_CM − SILO_DIST_CHEIO_CM` do código
+     (25 − 4 = 21 cm). A placa já envia a distância descontando os 4 cm do "cheio". Se você
+     medir outros valores no pote, mude as duas constantes no código **e** a altura útil no site.
+   - Placas conectadas antes desta versão ficaram com 15 cm: troque para 21.
+   - Placas conectadas antes também não têm os cards de gás e dos relés: clique em
+     *Conectar ESP32* de novo com o mesmo código (gera um token novo; cole-o no programa).
 4. **Wi-Fi:** use o **roteador do celular**, pois o ESP32 só se conecta em redes de
    **2,4 GHz**. Coloque o nome e a senha em `WIFI_SSID` e `WIFI_SENHA`.
 5. **Calibre o sensor de solo:** abra o Monitor Serial (115200) e anote o valor "bruto" com o
    garfo no ar e depois dentro de um copo d'água. Coloque os dois valores em `SOLO_BRUTO_SECO`
-   e `SOLO_BRUTO_MOLHADO`.
-6. **Envie o código para a placa** e acompanhe no Serial: as linhas `[LAVOURA/CLIMA]` e
-   `[SILO]` devem aparecer com `HTTP 201`.
+   e `SOLO_BRUTO_MOLHADO` (servem só para a % do site; os relés usam os limites brutos).
+6. **Envie o código para a placa** e acompanhe no Serial: as linhas `[SITE] estacao + reles`
+   e `[SITE] silo` devem mostrar `site respondeu HTTP 201`. A estação vai a cada 10 s e na
+   hora em que um relé muda; o silo, quando o nível mexe 1 cm ou a cada 15 s.
 
 > Não publique o `.ino` com o token preenchido (GitHub, Wokwi público etc.). Antes de subir o
 > arquivo, volte o token para `COLE_AQUI_O_TOKEN_DA_PLACA`.
 
-**Para testar sem a placa:** no Wokwi, cole o `diagram.json` desta pasta, use o mesmo `.ino`
-com `SIMULACAO_WOKWI 1` e mude a distância do HC-SR04 clicando nele durante a simulação.
+**Para testar sem a placa:** o `diagram.json` do Wokwi é da versão anterior. Para simular a
+versão atual, refaça as ligações com os pinos da tabela da seção 3 e use a rede `Wokwi-GUEST`
+(senha vazia) em `WIFI_SSID`/`WIFI_SENHA`.
 
 ### 5.1 Como o site calcula o silo
 

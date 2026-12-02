@@ -14,7 +14,8 @@ require_once __DIR__ . '/../lib/armazenamento.php'; // silo criado junto com a p
 //   Produtor sem propriedade cadastrada envia os dados da primeira em vez de fazenda_id:
 //   {"codigo":"...","fazenda":{"nome":"Sítio Boa Vista","localizacao":"Arceburgo - MG","area_total":12.5}}
 //   Reenviar o código de uma placa que já é sua gera um token novo (o anterior deixa de valer).
-// A placa já sai com todos os sensores da estação (SENSORES_ESTACAO) e, no Plano Pro, com o
+// A placa já sai com todos os sensores da estação (SENSORES_ESTACAO) e os relés
+// (ATUADORES_ESTACAO). Placas conectadas antes ganham os novos ao conectar de novo. No Plano Pro, com o
 // silo SILO-01 ligado a ela (garantir_silo_da_placa). Resposta: ..., "silo":{"codigo":"SILO-01","criado":true}
 $metodo = $_SERVER['REQUEST_METHOD'];
 
@@ -153,7 +154,7 @@ try {
     $buscarSensor = $pdo->prepare('SELECT id FROM sensores_iot WHERE codigo_esp32 = :codigo LIMIT 1');
     $criarSensor  = $pdo->prepare("INSERT INTO sensores_iot (fazenda_id, tipo_sensor, codigo_esp32, status) VALUES (:fazenda, :tipo, :codigo, 'ativo')");
 
-    foreach (array_keys(SENSORES_ESTACAO) as $tipo) {
+    foreach (tipos_da_placa() as $tipo) {
         $codigoSensor = codigo_sensor($codigo, $tipo);
         $buscarSensor->execute([':codigo' => $codigoSensor]);
 
@@ -181,7 +182,7 @@ try {
         'mensagem'     => $existente ? 'Token do ESP32 renovado.' : 'ESP32 conectado ao seu perfil.',
         'codigo'       => $codigo,
         'token'        => $token,
-        'sensores'     => array_keys(SENSORES_ESTACAO),
+        'sensores'     => tipos_da_placa(),
         'silo'         => $silo,
         'dispositivos' => listar_dispositivos($pdo, $usuarioId),
     ]);

@@ -37,6 +37,7 @@ try {
 
     $resumo = ['propriedades' => count($fazendas), 'talhoes' => 0, 'safras_ativas' => 0, 'dispositivos' => 0];
     $sensores = [];
+    $atuadores = [];
     $dispositivos = [];
     $silos = [];
 
@@ -52,7 +53,7 @@ try {
         $resumo['safras_ativas'] = (int) $stmt->fetchColumn();
 
         // Sensores na ordem do catálogo (tipos desconhecidos vão para o fim).
-        $tipos = array_keys(SENSORES_ESTACAO);
+        $tipos = tipos_da_placa();
         $marcadoresTipo = implode(',', array_fill(0, count($tipos), '?'));
 
         $stmt = $pdo->prepare(
@@ -80,6 +81,21 @@ try {
             $historico->execute([':sensor' => $s['id']]);
             $leituras = $historico->fetchAll();
             $ultima = $leituras[0] ?? null;
+
+            // Relé (0/1): vai para "atuadores", com o estado real informado pela placa.
+            if (str_starts_with($s['tipo_sensor'], PREFIXO_ATUADOR)) {
+                $chave = substr($s['tipo_sensor'], strlen(PREFIXO_ATUADOR));
+                $atuadores[] = [
+                    'id'                 => $chave,
+                    'nome'               => ATUADORES_ESTACAO[$chave]['nome'] ?? $chave,
+                    'rele'               => ATUADORES_ESTACAO[$chave]['rele'] ?? null,
+                    'codigo'             => codigo_placa_do_sensor($s['codigo_esp32']),
+                    'ligado'             => $ultima ? ((float) $ultima['valor_leitura']) >= 0.5 : null,
+                    'segundos_sem_sinal' => $ultima ? max(0, (int) $ultima['segundos']) : null,
+                ];
+                continue;
+            }
+
             $catalogo = SENSORES_ESTACAO[$s['tipo_sensor']] ?? null;
 
             $sensores[] = [
@@ -170,6 +186,7 @@ try {
         // Placas distintas (cada ESP32 traz vários sensores).
         $resumo['dispositivos'] = count(array_unique(array_merge(
             array_column($sensores, 'codigo'),
+            array_column($atuadores, 'codigo'),
             array_column($dispositivos, 'codigo')
         )));
     }
@@ -179,6 +196,7 @@ try {
         'fazendas'     => $fazendas,
         'resumo'       => $resumo,
         'sensores'     => $sensores,
+        'atuadores'    => $atuadores,
         'dispositivos' => $dispositivos,
         'silos'        => $silos,
     ]);

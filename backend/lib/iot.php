@@ -11,7 +11,33 @@ const SENSORES_ESTACAO = [
     'temperatura'  => ['nome' => 'Temperatura do ar', 'unidade' => '°C', 'min' => -40, 'max' => 80],
     'umidade_ar'   => ['nome' => 'Umidade do ar',     'unidade' => '%',  'min' => 0,   'max' => 100],
     'luminosidade' => ['nome' => 'Luminosidade',      'unidade' => 'lx', 'min' => 0,   'max' => 200000],
+    // MQ-2 (fumaça/GLP/metano): a placa envia a leitura em % da escala do sensor (bruto / 4095).
+    'gas'          => ['nome' => 'Gás e fumaça',      'unidade' => '%',  'min' => 0,   'max' => 100],
 ];
+
+// Relés da maquete (módulo de 4 relés). Quem decide ligar/desligar é a própria placa, pela
+// leitura dos sensores; o site recebe e mostra o estado real. A chave é o campo dentro de
+// "atuadores" no JSON da placa. Cada relé é gravado como um "sensor" de valor 0/1
+// (tipo_sensor = "atuador_<chave>"), então não precisa de tabela nova.
+const ATUADORES_ESTACAO = [
+    'irrigacao'  => ['nome' => 'Irrigação',             'rele' => 'IN1'],
+    'luz'        => ['nome' => 'Iluminação da estufa',  'rele' => 'IN2'],
+    'exaustor'   => ['nome' => 'Exaustor (alarme de gás)', 'rele' => 'IN3'],
+    'ventilacao' => ['nome' => 'Ventilação da estufa',  'rele' => 'IN4'],
+];
+
+const PREFIXO_ATUADOR = 'atuador_';
+
+function tipo_atuador(string $chave): string
+{
+    return PREFIXO_ATUADOR . $chave;
+}
+
+// Todos os tipos gravados em sensores_iot para uma placa (sensores + relés).
+function tipos_da_placa(): array
+{
+    return [...array_keys(SENSORES_ESTACAO), ...array_map('tipo_atuador', array_keys(ATUADORES_ESTACAO))];
+}
 
 // Ex.: ESP32-MR-88CDA7 (o mesmo código definido no sketch da placa).
 const PADRAO_CODIGO_DISPOSITIVO = '/^[A-Z0-9][A-Z0-9-]{3,39}$/';

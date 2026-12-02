@@ -304,6 +304,33 @@
     color: var(--suave);
 }
 
+/* Estado real do relé, informado pela placa (substitui os botões de modo). */
+.auto-real {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    background: rgba(46, 125, 50, 0.12);
+    color: #2e7d32;
+}
+
+.auto-real.alerta {
+    background: rgba(198, 40, 40, 0.1);
+    color: #c62828;
+}
+
+body.dark .auto-real {
+    color: #81c784;
+}
+
+body.dark .auto-real.alerta {
+    color: #ef9a9a;
+}
+
 .auto-modos {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

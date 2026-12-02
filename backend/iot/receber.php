@@ -13,7 +13,8 @@ require_once __DIR__ . '/../lib/iot.php';
 //
 // Corpo (o mesmo JSON que a placa publica):
 //   {"dispositivo":"ESP32-MR-88CDA7","temperatura":26.5,"umidade_ar":62,
-//    "luminosidade":800,"umidade_solo":41.3}
+//    "luminosidade":800,"umidade_solo":41.3,"gas":18.4,
+//    "atuadores":{"irrigacao":false,"luz":true,"exaustor":false,"ventilacao":false}}
 // Campos de sensor ausentes são ignorados; pelo menos um precisa vir.
 // Só grava tipos com sensor cadastrado (criados ao conectar a placa): um sensor que o
 // produtor apagou não volta sozinho — para recriá-lo, conecte a placa de novo.
@@ -41,6 +42,27 @@ foreach (SENSORES_ESTACAO as $tipo => $sensor) {
     }
 
     $leituras[$tipo] = round((float) $valor, 2);
+}
+
+// Estado dos relés: "atuadores": {"irrigacao": true, "luz": false, ...} (true/false ou 1/0).
+if (isset($corpo['atuadores'])) {
+    if (!is_array($corpo['atuadores'])) {
+        responder(422, ['sucesso' => false, 'mensagem' => 'O campo atuadores deve ser um objeto.']);
+    }
+
+    foreach (ATUADORES_ESTACAO as $chave => $atuador) {
+        if (!array_key_exists($chave, $corpo['atuadores'])) {
+            continue;
+        }
+
+        $estado = $corpo['atuadores'][$chave];
+
+        if (!is_bool($estado) && $estado !== 0 && $estado !== 1) {
+            responder(422, ['sucesso' => false, 'mensagem' => "Estado inválido para o atuador {$chave}."]);
+        }
+
+        $leituras[tipo_atuador($chave)] = $estado ? 1.0 : 0.0;
+    }
 }
 
 if (!$leituras) {

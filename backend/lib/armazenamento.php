@@ -9,14 +9,16 @@ declare(strict_types=1);
 // Se só vier o peso e a capacidade estiver em toneladas, o nível sai do peso.
 
 // Silo criado junto com a placa (Conectar ESP32). Mesmos valores do firmware da maquete
-// (iot/maquete/maquete_esp32): CODIGO_SILO = "SILO-01" e altura útil de 15 cm.
+// (iot/maquete/maquete_esp32): CODIGO_SILO = "SILO-01", sensor a 25 cm do fundo (vazio) e
+// 4 cm do topo dos grãos (cheio). A placa envia a distância já descontando os 4 cm, então a
+// altura útil é 25 - 4 = 21 cm.
 const SILO_PADRAO = [
     'codigo'     => 'SILO-01',
     'nome'       => 'Silo de grãos',
     'produto'    => 'Milho',
     'capacidade' => 500,          // toneladas do silo real que a maquete representa
     'unidade'    => 'tonelada',
-    'altura_cm'  => 15,
+    'altura_cm'  => 21,
 ];
 
 // Cria as tabelas do módulo de silos se ainda não existirem (mesmo SQL da migração 012).

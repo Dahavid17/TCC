@@ -203,6 +203,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         else if (t.includes("temp")) info = { nome: "Temperatura do ar", unidade: "°C", icone: "bi-thermometer-half" };
         else if (t === "umidade_ar") info = { nome: "Umidade do ar", unidade: "%", icone: "bi-droplet-half" };
         else if (t.includes("lumin")) info = { nome: "Luminosidade", unidade: "lx", icone: "bi-brightness-high" };
+        else if (t === "gas") info = { nome: "Gás e fumaça", unidade: "%", icone: "bi-cloud-haze2" };
 
         return {
             nome: sensor.nome || info.nome,
@@ -495,7 +496,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             renderizarSensores(exibir.sensores, exibir.dispositivos || [], exibir.silos || []);
             atualizarCena3d(exibir.sensores);
 
-            if (recursos.automacao) atualizarAutomacao(exibir.sensores, Boolean(exibir.exemplo));
+            if (recursos.automacao) atualizarAutomacao(exibir.sensores, Boolean(exibir.exemplo), exibir.atuadores || []);
             if (recursos.dashboard) atualizarPainelPro(exibir.sensores);
 
             iotAtualizacao.textContent =
@@ -559,10 +560,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Sensores da maquete (mesma ordem e pinos do firmware iot/maquete/maquete_esp32).
     const SENSORES_PLACA = [
         { icone: "bi-moisture", nome: "Umidade do solo", detalhe: "sensor no vaso · pino D35" },
-        { icone: "bi-thermometer-half", nome: "Temperatura do ar", detalhe: "DHT11 · pino D15" },
-        { icone: "bi-droplet-half", nome: "Umidade do ar", detalhe: "DHT11 · pino D15" },
+        { icone: "bi-thermometer-half", nome: "Temperatura do ar", detalhe: "DHT11 · pino D4" },
+        { icone: "bi-droplet-half", nome: "Umidade do ar", detalhe: "DHT11 · pino D4" },
         { icone: "bi-brightness-high", nome: "Luminosidade", detalhe: "LDR · pino D34" },
-        { icone: "bi-database", nome: "Nível do silo de grãos", detalhe: "HC-SR04 na tampa · pinos D5 e D18", pro: true }
+        { icone: "bi-cloud-haze2", nome: "Gás e fumaça", detalhe: "MQ-2 · pino D32" },
+        { icone: "bi-toggles", nome: "4 relés (irrigação, luz, exaustor, ventilação)", detalhe: "estado real · pinos D19, D18, D17 e D16" },
+        { icone: "bi-database", nome: "Nível do silo de grãos", detalhe: "HC-SR04 na tampa · pinos D26 e D27", pro: true }
     ];
 
     const espFala = document.getElementById("espFala");
@@ -870,13 +873,28 @@ document.addEventListener("DOMContentLoaded", async () => {
             id: "luz", nome: "Iluminação da estufa", icone: "bi-lightbulb", sensor: "luminosidade",
             liga: v => v < 12000, desliga: v => v > 16000,
             texto: "Acende sozinha quando a luz fica abaixo de 12.000 lx e apaga acima de 16.000 lx."
+        },
+        {
+            id: "exaustor", nome: "Exaustor (alarme de gás)", icone: "bi-cloud-haze2", sensor: "gas", masculino: true,
+            liga: v => v >= 37, desliga: v => v <= 29,
+            texto: "Liga sozinho quando o sensor de gás (MQ-2) passa de 37% da escala e desliga abaixo de 29%."
         }
     ];
 
+    // Regra que a placa da maquete aplica em cada relé (iot/maquete/maquete_esp32).
+    const TEXTO_PLACA = {
+        irrigacao: "A placa liga o relé IN1 quando o solo seca e desliga quando a terra fica úmida.",
+        luz: "A placa liga o relé IN2 e o LED da lavoura quando escurece e desliga quando clareia.",
+        exaustor: "A placa liga o relé IN3 quando o MQ-2 detecta gás ou fumaça e desliga quando o ar fica seguro.",
+        ventilacao: "A placa liga o relé IN4 a partir de 30 °C e desliga abaixo de 28 °C."
+    };
+
     const chaveModos = `marketplace:automacao:${usuarioSessao.id}`;
-    const ligados = { irrigacao: false, ventilacao: false, luz: false };
+    const ligados = { irrigacao: false, ventilacao: false, luz: false, exaustor: false };
     let modos = {};
     let ultimosSensores = [];
+    // Relés reais informados pela placa (resumo.php > atuadores), por id da regra.
+    let atuadoresReais = {};
     let usandoExemplo = false;
 
     try {
@@ -892,8 +910,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         REGRAS.forEach(regra => {
             const sensor = sensores.find(s => s.tipo === regra.sensor && s.valor !== null && s.valor !== undefined);
             const modo = modoDe(regra.id);
+            const real = atuadoresReais[regra.id];
 
-            if (modo === "ligado") ligados[regra.id] = true;
+            // A placa manda o estado de verdade do relé: ele vale mais que a simulação.
+            if (real && real.ligado !== null) ligados[regra.id] = real.ligado;
+            else if (modo === "ligado") ligados[regra.id] = true;
             else if (modo === "desligado") ligados[regra.id] = false;
             else if (sensor) {
                 if (!ligados[regra.id] && regra.liga(sensor.valor)) ligados[regra.id] = true;
@@ -914,6 +935,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             const temValor = sensor && sensor.valor !== null && sensor.valor !== undefined;
             const ligado = ligados[regra.id];
             const modo = modoDe(regra.id);
+            const real = atuadoresReais[regra.id];
+            const temReal = real && real.ligado !== null;
+            const estadoReal = temReal ? situacao(real.segundos_sem_sinal) : null;
 
             const botao = (valor, rotulo, icone) => `
                 <button type="button" data-regra="${regra.id}" data-modo="${valor}"
@@ -929,27 +953,40 @@ document.addEventListener("DOMContentLoaded", async () => {
                             <h3>${regra.nome}</h3>
                             <span class="auto-estado">
                                 <i class="bi ${ligado ? "bi-toggle-on" : "bi-toggle-off"}" aria-hidden="true"></i>
-                                ${ligado ? "LIGADA" : "DESLIGADA"}
+                                ${(ligado ? "LIGAD" : "DESLIGAD") + (regra.masculino ? "O" : "A")}
                             </span>
                         </div>
                     </header>
-                    <p class="auto-regra">${regra.texto}</p>
+                    <p class="auto-regra">${temReal ? TEXTO_PLACA[regra.id] : regra.texto}</p>
                     <p class="auto-leitura">
                         ${temValor
                             ? `Agora: <strong>${numero(sensor.valor, info.unidade)} ${escapeHtml(info.unidade)}</strong> (${escapeHtml(info.nome.toLowerCase())})`
                             : "Aguardando o sensor enviar a primeira leitura."}
                     </p>
+                    ${temReal ? `
+                    <p class="auto-real ${estadoReal.online ? "" : "alerta"}">
+                        <i class="bi bi-cpu" aria-hidden="true"></i>
+                        Relé ${escapeHtml(real.rele || "")} da placa ${escapeHtml(real.codigo)} · ${escapeHtml(estadoReal.texto)}
+                    </p>` : `
                     <div class="auto-modos" role="group" aria-label="Modo da ${regra.nome}">
                         ${botao("auto", "Automático", "bi-magic")}
                         ${botao("ligado", "Ligar", "bi-power")}
                         ${botao("desligado", "Desligar", "bi-x-octagon")}
-                    </div>
+                    </div>`}
                 </article>
             `;
         }).join("");
     }
 
-    function atualizarAutomacao(sensores, exemplo) {
+    function atualizarAutomacao(sensores, exemplo, atuadores = []) {
+
+        // Com vários relés do mesmo tipo (mais de uma placa), vale o que falou por último.
+        atuadoresReais = {};
+        atuadores.forEach(a => {
+            const atual = atuadoresReais[a.id];
+            if (a.ligado === null) return;
+            if (!atual || a.segundos_sem_sinal < atual.segundos_sem_sinal) atuadoresReais[a.id] = a;
+        });
 
         ultimosSensores = sensores;
         usandoExemplo = exemplo;
@@ -984,7 +1021,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         umidade_solo: [35, 60],
         temperatura: [18, 28],
         umidade_ar: [50, 80],
-        luminosidade: [10000, 30000]
+        luminosidade: [10000, 30000],
+        gas: [0, 30]
     };
 
     let sensorGrafico = "umidade_solo";
